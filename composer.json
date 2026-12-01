@@ -19,7 +19,7 @@
         "league/flysystem-aws-s3-v3": "^3.0",
         "league/oauth2-client": "^2.6",
         "livewire/livewire": "^4.0",
-        "maatwebsite/excel": "^3.1.70",
+        "maatwebsite/excel": "^4.0.7",
         "predis/predis": "^2.0",
         "sentry/sentry-laravel": "^4.0",
         "spatie/laravel-activitylog": "^4.12",
