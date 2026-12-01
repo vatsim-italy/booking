@@ -22,7 +22,7 @@
         "maatwebsite/excel": "^3.1.70",
         "predis/predis": "^2.0",
         "sentry/sentry-laravel": "^4.0",
-        "spatie/laravel-activitylog": "^4.12",
+        "spatie/laravel-activitylog": "^5.1",
         "spatie/laravel-ignition": "^2.0",
         "tabuna/breadcrumbs": "^4.4"
     },
