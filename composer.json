@@ -24,7 +24,7 @@
         "sentry/sentry-laravel": "^4.0",
         "spatie/laravel-activitylog": "^4.12",
         "spatie/laravel-ignition": "^2.0",
-        "tabuna/breadcrumbs": "^4.4"
+        "tabuna/breadcrumbs": "^5.0"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.0",
