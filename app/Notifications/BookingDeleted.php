@@ -15,20 +15,17 @@ class BookingDeleted extends Notification implements ShouldQueue
     /**
      * Create a new notification instance.
      *
-     * @return void
+     * @param  array<int, string>  $callsigns
      */
-    public function __construct(public Event $event)
+    public function __construct(public Event $event, public array $callsigns = [])
     {
         //
     }
 
     /**
      * Get the notification's delivery channels.
-     *
-     * @param  mixed  $notifiable
-     * @return array
      */
-    public function via($notifiable)
+    public function via(mixed $notifiable): array
     {
         return ['mail'];
     }
@@ -36,10 +33,9 @@ class BookingDeleted extends Notification implements ShouldQueue
     /**
      * Get the mail representation of the notification.
      *
-     * @param  mixed  $notifiable
      * @return MailMessage
      */
-    public function toMail($notifiable)
+    public function toMail(mixed $notifiable)
     {
         $event = $this->event;
         $subject = $event->name . ': ' . __('Booking deleted');
@@ -48,18 +44,27 @@ class BookingDeleted extends Notification implements ShouldQueue
             ->subject($subject)
             ->greeting('Booking deleted')
             ->line('Dear ' . $notifiable->full_name . ',')
-            ->line('Your booking for ' . $event->name . ' event has been removed by an administrator.')
+            ->line($this->removalLine())
             ->line('As long as the bookings remain open (' . $event->endBooking->format('d-m-Y H:i') . 'z), you can still create a new booking.')
-            ->action('Book new flight', route('bookings.event.index', $event));
+            ->action('Book new flight', route('events.bookings.index', $event));
+    }
+
+    private function removalLine(): string
+    {
+        if (count($this->callsigns) > 1) {
+            $named = array_diff($this->callsigns, ['-']);
+            $list = $named === [] ? '' : ' (' . implode(', ', $named) . ')';
+
+            return 'Your ' . count($this->callsigns) . ' bookings for ' . $this->event->name . ' event' . $list . ' have been removed by an administrator.';
+        }
+
+        return 'Your booking for ' . $this->event->name . ' event has been removed by an administrator.';
     }
 
     /**
      * Get the array representation of the notification.
-     *
-     * @param  mixed  $notifiable
-     * @return array
      */
-    public function toArray($notifiable)
+    public function toArray(mixed $notifiable): array
     {
         return [
             'event_id' => $this->event->id,

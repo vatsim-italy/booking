@@ -2,18 +2,17 @@
 
 namespace App\Listeners;
 
-use App\Notifications\BookingRequested;
+use App\Events\BookingRequested;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 
 class SendBookingRequestedNotification implements ShouldQueue
 {
-    public function handle($event): void
+    public function handle(BookingRequested $event): void
     {
-        $adminMail = $event->booking->event->mail;
+        $staffMail = $event->booking->event->mail;
 
-        if (!$adminMail) {
-            // no mail configured
+        if (! $staffMail) {
             return;
         }
 
@@ -22,8 +21,7 @@ class SendBookingRequestedNotification implements ShouldQueue
             ->on($event->booking)
             ->log('Booking requested');
 
-        // This actually sends the email
-        Notification::route('mail', $adminMail)
-            ->notify(new BookingRequested($event->booking, $adminMail));
+        Notification::route('mail', $staffMail)
+            ->notify(new \App\Notifications\BookingRequested($event->booking));
     }
 }

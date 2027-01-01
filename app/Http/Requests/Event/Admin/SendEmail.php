@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Event\Admin;
 
 use App\Http\Requests\Request;
@@ -8,15 +10,13 @@ class SendEmail extends Request
 {
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
-    public function rules()
+    public function rules(): array
     {
         return [
-            'subject' => 'bail|required:string',
-            'message' => 'required:string',
-            'testmode' => 'boolean'
+            'subject' => ['bail', 'required', 'string'],
+            'message' => ['required', 'string'],
+            'testmode' => ['boolean']
         ];
     }
 
@@ -25,6 +25,7 @@ class SendEmail extends Request
      *
      * @return array
      */
+    #[\Override]
     public function attributes()
     {
         return [

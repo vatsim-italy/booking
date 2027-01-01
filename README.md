@@ -1,8 +1,12 @@
+<p align="center">
+  <img src="public/images/bmac-logo.png" alt="BMAC Logo" width="200">
+</p>
 
 # Book me a Cookie [BMAC]
 
 ![CI](https://github.com/daveroverts/bmac/workflows/CI/badge.svg)
 
+> **Notice:** The unversioned API routes (`/api/events`, `/api/bookings`, etc.) are deprecated and will be removed on **2026-12-31**. Please migrate to `/api/v1/`. See [API](#api) for details.
 
 Book me a Cookie [BMAC] is a Vatsim booking system created in Laravel.
 It's initial purpose was to be used for one event (The Holland - America Line),
@@ -26,9 +30,11 @@ however, this system is already ready to be used for more events.
 
 ## Tech Stack
 
-- Laravel
-- Bootstrap 4
-- Bootswatch 4 Flatly theme
+- Laravel 13
+- Livewire 4
+- Vite
+- Bootstrap 5
+- Bootswatch 5 Flatly theme
 
 ## Vatsim Connect
 
@@ -48,34 +54,31 @@ Connect Development Environment. Details can be found here: <https://github.com/
 
 Before you begin, make sure you have a server with the following installed:
 
-- PHP 8.2 or greater
+- PHP 8.3 or greater
 - PHP extensions:
-  - [Laravel](https://laravel.com/docs/deployment)
-    - BCMath PHP Extension
+  - [Laravel](https://laravel.com/docs/13.x/deployment#server-requirements)
     - Ctype PHP Extension
     - cURL PHP Extension
     - DOM PHP Extension
     - Fileinfo PHP Extension
-    - JSON PHP Extension
+    - Filter PHP Extension
+    - Hash PHP Extension
     - Mbstring PHP Extension
     - OpenSSL PHP Extension
     - PCRE PHP Extension
     - PDO PHP Extension
+    - Session PHP Extension
     - Tokenizer PHP Extension
     - XML PHP Extension
-  - [Laravel Excel](https://docs.laravel-excel.com/3.1/getting-started/installation.html)
-    - php_zip
-    - php_xml
-    - php_gd2
-    - php_iconv
-    - php_simplexml
-    - php_xmlreader
-    - php_zlib
-- NodeJS: I recommend LTS (v18 at time of writing), minimum v16
+  - [Simple Excel](https://github.com/spatie/simple-excel) (used for imports)
+    - zip
+    - xmlreader
+    - dom
+    - libxml
+- NodeJS: LTS recommended (v26 at time of writing), minimum v22
 
 For local development,
-I use [Laravel Valet](https://laravel.com/docs/9.x/valet),
-and before that I used [Laravel Homestead](https://laravel.com/docs/9.x/homestead).
+I recommend [Laravel Herd](https://herd.laravel.com).
 
 1. Clone the project
 
@@ -116,19 +119,19 @@ and before that I used [Laravel Homestead](https://laravel.com/docs/9.x/homestea
    - `QUEUE_CONNECTION`
      - For local, you can use `sync` with no issues
      - In a production environment, I recommend you use something else,
-     like `database` or `redis`. More info can be found [here](https://laravel.com/docs/9.x/queues)
+     like `database` or `redis`. More info can be found [here](https://laravel.com/docs/queues)
        - When you use `database`, the `jobs` table is already migrated,
        no need to do that again.
        - When you use `redis`, and can't use `phpredis` PHP extension,
        `predis` is already in the `composer.json` file,
        no need to require it again. You do need to add `REDIS_CLIENT=predis`.
-       See this link for more information about Redis and Laravel: <https://laravel.com/docs/9.x/redis#introduction>
+       See this link for more information about Redis and Laravel: <https://laravel.com/docs/redis#introduction>
    - `MAIL_*`
      - As required
      - `MAIL_MAILER`: For testing, you can use something like
      [Mailtrap](https://mailtrap.io/) (online) or
-     [Mailhog](https://github.com/mailhog/MailHog)
-     (local, included with [Laravel Homestead](https://laravel.com/docs/9.x/homestead))
+     [Mailpit](https://github.com/axllent/mailpit)
+     (local, recommended)
      - `MAIL_FROM_ADDRESS`: This will be used as the `From` email.
      Don't forget to set this.
      - `MAIL_FROM_NAME`: This will be used as the `From` name
@@ -137,21 +140,25 @@ and before that I used [Laravel Homestead](https://laravel.com/docs/9.x/homestea
      at this point.
    - `SITE_*`
      - Feel free to edit these. They are used all over the place.
-   - `BOOTSTRAP_COLOR`:
+   - `BOOTSTRAP_COLOR_*`:
      - By default, BMAC uses [Bootswatch Flatly](https://bootswatch.com/flatly/).
-     If you wish to edit some colors, you can do so here.
+     If you wish to edit some colors, you can do so with `BOOTSTRAP_COLOR_PRIMARY`,
+     `BOOTSTRAP_COLOR_SECONDARY`, `BOOTSTRAP_COLOR_TERTIARY`, `BOOTSTRAP_COLOR_SUCCESS`,
+     `BOOTSTRAP_COLOR_WARNING` and `BOOTSTRAP_COLOR_DANGER`.
+     - The colors are compiled into the CSS, so run `npm run build` again after changing them.
 
 4. Install dependencies
 
    Production:
 
    ```bash
-     composer install --optimize-autoloader --no-dev
-     php artisan key:generate # Only needed for first deployment
-     php artisan migrate
-     php artisan storage:link # Only needed for first deployment
-     npm ci
-     npm run build
+      composer install --optimize-autoloader --no-dev
+      php artisan key:generate # Only needed for first deployment
+      php artisan migrate
+      php artisan storage:link # Only needed for first deployment
+      php artisan optimize
+      npm ci
+      npm run build
    ```
 
    Development:
@@ -162,7 +169,7 @@ and before that I used [Laravel Homestead](https://laravel.com/docs/9.x/homestea
      php artisan migrate
      php artisan storage:link # Only needed for first deployment
      npm ci
-     npm run dev
+     npm run build
    ```
 
 5. Open the website, and login.
@@ -179,7 +186,7 @@ and before that I used [Laravel Homestead](https://laravel.com/docs/9.x/homestea
     For local development,
     you can run `php artisan schedule:work` in a separate terminal.
 
-    More info can be found here: <https://laravel.com/docs/9.x/scheduling#running-the-scheduler>
+    More info can be found here: <https://laravel.com/docs/scheduling#running-the-scheduler>
 
 8. (Optional) If you want to include all airports in the database,
 run the following command:
@@ -190,16 +197,54 @@ run the following command:
 
     The script uses [this](https://raw.githubusercontent.com/mborsetti/airportsdata/main/airportsdata/airports.csv)
     file as source.
-    If you choose to not include all airports,
-    you're responsible to add the ones you need.
-    If you're planning on importing flights later on,
-    add the airports in first before starting a import.
+
+    > **Note:** Since v5.2 this step is no longer required for flight imports.
+    > Any airport referenced by a flight import that is missing from the
+    > database is added automatically from the same source.
+
+## API
+
+BMAC exposes a read-only JSON API. All endpoints are public and require no authentication.
+
+### v1 (stable)
+
+Base URL: `/api/v1`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/events` | Paginated list of all events |
+| GET | `/api/v1/events/upcoming/{limit?}` | Upcoming online events (default: 3) |
+| GET | `/api/v1/events/{event}` | Single event |
+| GET | `/api/v1/events/{event}/bookings` | Confirmed bookings for an event |
+| GET | `/api/v1/bookings/{booking}` | Single booking |
+| GET | `/api/v1/airports` | Paginated list of all airports |
+| GET | `/api/v1/airports/{airport}` | Single airport |
+
+Interactive documentation is available at `/docs/api`.
+
+> **Note:** The `full_name` field has been removed from v1 booking responses
+> (`/api/v1/bookings/{booking}` and `/api/v1/events/{event}/bookings`) as it felt unnecessary to expose.
+> The legacy unversioned routes still include `full_name` until their removal.
+
+### Legacy unversioned routes (deprecated)
+
+The unversioned routes (`/api/events`, `/api/bookings`, `/api/airports`, etc.) are **deprecated**
+and will be removed on **2026-12-31**. They remain fully functional in the meantime, but all
+responses include the following deprecation headers per [RFC 8594](https://httpwg.org/specs/rfc8594.html):
+
+```
+Deprecation: true
+Sunset: Wed, 31 Dec 2026 23:59:59 GMT
+Link: <https://your-domain/api/v1>; rel="successor-version"
+```
+
+Please migrate to the `/api/v1/` equivalents listed above.
 
 ## Queue worker / Laravel Horizon
 
 If you're not using `sync` as `QUEUE_CONNECTION`, you need to run a queue worker,
 or else things like emails aren't being sent.
-Check Laravel documentation on how to set one up using Supervisor <https://laravel.com/docs/9.x/queues#supervisor-configuration>
+Check Laravel documentation on how to set one up using Supervisor <https://laravel.com/docs/queues#supervisor-configuration>
 
-When you're using `redis` as `QUEUE_CONNECTION`, [Laravel Horizon](https://laravel.com/docs/9.x/horizon)
+When you're using `redis` as `QUEUE_CONNECTION`, [Laravel Horizon](https://laravel.com/docs/horizon)
 is already installed and can be used to start a queue worker.

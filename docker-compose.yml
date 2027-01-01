@@ -7,7 +7,8 @@ services:
     container_name: bmac-app
     working_dir: /var/www/html
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     networks:
       - bmacnet
     #volumes:
@@ -23,7 +24,7 @@ services:
       "
 
   mysql:
-    image: mysql:8.0
+    image: mysql:8.4
     container_name: bmac-db
     restart: unless-stopped
     environment:
@@ -35,6 +36,13 @@ services:
       - bmacdata:/var/lib/mysql
     ports:
       - "3316:3306"
+    # Over TCP: the temporary server of the first start only listens on a socket
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5m
     networks:
       - bmacnet
 

@@ -2,336 +2,123 @@
 
 namespace App\Http\Controllers\Booking;
 
-use Carbon\Carbon;
-use App\Models\Event;
-use App\Models\Flight;
-use App\Models\Airport;
-use App\Models\Booking;
-use Illuminate\Log\Logger;
-use Illuminate\View\View;
-use App\Enums\BookingStatus;
-use Illuminate\Http\Request;
-use App\Events\BookingChanged;
+use App\Actions\Booking\CreateBookingsAction;
+use App\Actions\Booking\UpdateBookingAction;
 use App\Events\BookingDeleted;
-use App\Exports\BookingsExport;
-use App\Imports\BookingsImport;
-use App\Policies\BookingPolicy;
-use App\Imports\FlightRouteAssign;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
-use App\Http\Controllers\AdminController;
-use App\Http\Requests\Booking\Admin\AutoAssign;
-use App\Http\Requests\Booking\Admin\RouteAssign;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\Admin\StoreBooking;
 use App\Http\Requests\Booking\Admin\UpdateBooking;
-use App\Http\Requests\Booking\Admin\ImportBookings;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use App\Models\Booking;
+use App\Models\Event;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 
-class BookingAdminController extends AdminController
+class BookingAdminController extends Controller
 {
     public function __construct()
     {
-        $this->authorizeResource(BookingPolicy::class, 'booking');
+        $this->authorizeResource(Booking::class, 'booking');
     }
 
-    public function create(Event $event, Request $request): View
+    public function index(Event $event): View
     {
+        return view('booking.admin.overview', ['event' => $event]);
+    }
+
+    public function create(Event $event, Request $request): View|RedirectResponse
+    {
+        if (! $event->allowsManualBookings()) {
+            return $this->redirectToImport($event);
+        }
+
         $bulk = $request->bulk;
-        $airports = Airport::all(['id', 'icao', 'name'])->keyBy('id')
-            ->map(function ($airport) {
-                /** @var Airport $airport */
-                return "$airport->icao | $airport->name";
-            });
 
-        return view('booking.admin.create', compact('event', 'airports', 'bulk'));
+        return view('booking.admin.create', ['event' => $event, 'bulk' => $bulk]);
     }
 
-    public function store(StoreBooking $request): RedirectResponse
+    public function store(StoreBooking $request, CreateBookingsAction $action): RedirectResponse
     {
-        $event = Event::whereKey($request->id)->first();
+        $event = Event::findOrFail($request->id);
+
+        if (! $event->allowsManualBookings()) {
+            return $this->redirectToImport($event);
+        }
+
+        $count = $action->handle($request, $event);
+
         if ($request->bulk) {
-            $event_start = Carbon::createFromFormat(
-                'Y-m-d H:i',
-                $event->startEvent->toDateString() . ' ' . $request->start
-            );
-            $event_end = Carbon::createFromFormat('Y-m-d H:i', $event->endEvent->toDateString() . ' ' . $request->end);
-            $separation = $request->separation * 60;
-            $count = 0;
-            for (; $event_start <= $event_end; $event_start->addSeconds($separation)) {
-                $time = $event_start->copy();
-                if ($time->second >= 30) {
-                    $time->addMinute();
-                }
-                $time->second = 0;
-
-                if (!Flight::whereHas('booking', function ($query) use ($request) {
-                    $query->where('event_id', $request->id);
-                })->where([
-                    'ctot' => $time,
-                    'dep' => $request->dep,
-                ])->first()) {
-                    Booking::create([
-                        'event_id' => $request->id,
-                        'is_editable' => $request->is_editable,
-                    ])->flights()->create([
-                        'dep' => $request->dep,
-                        'arr' => $request->arr,
-                        'ctot' => $time,
-                        'notes' => $request->notes ?? null,
-                    ]);
-
-                    $count++;
-                }
-            }
             flashMessage('success', __('Done'), __(':count slots have been created!', ['count' => $count]));
         } else {
-            $booking = new Booking([
-                'is_editable' => $request->is_editable,
-                'callsign' => $request->callsign,
-                'acType' => $request->acType,
-                'is_request_slot' => $request->is_request_slot,
-                'turnaroundCS' => $request->turnaroundCS,
-            ]);
-
-            $booking->event()->associate($request->id)->save();
-            $flightAttributes = [
-                'dep' => $request->dep,
-                'arr' => $request->arr,
-                'route' => $request->route,
-                'oceanicFL' => $request->oceanicFL,
-                'notes' => $request->notes ?? null,
-            ];
-
-            if ($request->ctot) {
-                $flightAttributes['ctot'] = Carbon::createFromFormat(
-                    'Y-m-d H:i',
-                    $event->startEvent->toDateString() . ' ' . $request->ctot
-                );
-            }
-
-            if ($request->eta) {
-                $flightAttributes['eta'] = Carbon::createFromFormat(
-                    'Y-m-d H:i',
-                    $event->startEvent->toDateString() . ' ' . $request->eta
-                );
-            }
-
-            $booking->flights()->create($flightAttributes);
             flashMessage('success', __('Done'), __('Slot created'));
         }
-        return to_route('bookings.event.index', $event);
+
+        return to_route('admin.events.bookings.index', $event);
+    }
+
+    private function redirectToImport(Event $event): RedirectResponse
+    {
+        flashMessage('danger', __('Danger'), __('Slots for this event type can only be added via import'));
+
+        return to_route('admin.events.bookings.import.create', $event);
     }
 
     public function edit(Booking $booking): View|RedirectResponse
     {
         if ($booking->event->endEvent >= now()) {
-            $airports = Airport::all(['id', 'icao', 'name'])->keyBy('id')
-                ->map(function ($airport) {
-                    /** @var Airport $airport */
-                    return "$airport->icao | $airport->name";
-                });
             $flight = $booking->flights()->first();
-            return view('booking.admin.edit', compact('booking', 'airports', 'flight'));
+
+            return view('booking.admin.edit', ['booking' => $booking, 'flight' => $flight]);
         }
+
         flashMessage('danger', __('Danger'), __('Booking can no longer be edited'));
+
         return back();
     }
 
-    public function update(UpdateBooking $request, Booking $booking): RedirectResponse
+    public function update(UpdateBooking $request, Booking $booking, UpdateBookingAction $action): RedirectResponse
     {
-        $shouldSendEmail = false;
-        if (!empty($booking->user) && $request->notify_user) {
-            $shouldSendEmail = true;
-        }
-        /* @var Flight $flight */
-        $flight = $booking->flights()->first();
-        $booking->fill([
-            'is_editable' => $request->is_editable,
-            'callsign' => $request->callsign,
-            'acType' => $request->acType,
-            'is_request_slot' => $request->is_request_slot,
-            'turnaroundCS' => $request->turnaroundCS,
-            'final_information_email_sent_at' => null
-        ]);
+        $action->handle($request, $booking);
 
-        $flightAttributes = [
-            'dep' => $request->dep,
-            'arr' => $request->arr,
-            'route' => $request->route,
-            'oceanicFL' => $request->oceanicFL,
-            'oceanicTrack' => $request->oceanicTrack,
-            'notes' => $request->notes,
-        ];
+        flashMessage('success', __('Booking changed'), __('Booking has been changed!'));
 
-        if ($request->ctot) {
-            $flightAttributes['ctot'] = Carbon::createFromFormat(
-                'Y-m-d H:i',
-                $booking->event->startEvent->toDateString() . ' ' . $request->ctot
-            );
-        } else {
-            $flightAttributes['ctot'] = null;
-        }
-
-        if ($request->eta) {
-            $flightAttributes['eta'] = Carbon::createFromFormat(
-                'Y-m-d H:i',
-                $booking->event->startEvent->toDateString() . ' ' . $request->eta
-            );
-        } else {
-            $flightAttributes['eta'] = null;
-        }
-
-        $flight->fill($flightAttributes);
-
-        if ($shouldSendEmail) {
-            $changes = collect();
-            foreach ($booking->getDirty() as $key => $value) {
-                $changes->push(
-                    ['name' => $key, 'old' => $booking->getOriginal($key), 'new' => $value]
-                );
-            }
-            foreach ($flight->getDirty() as $key => $value) {
-                $changes->push(
-                    ['name' => $key, 'old' => $flight->getOriginal($key), 'new' => $value]
-                );
-            }
-            if (!empty($request->message)) {
-                $changes->push(
-                    ['name' => 'message', 'new' => $request->message]
-                );
-            }
-        }
-
-        $booking->save();
-        $flight->save();
-        if ($shouldSendEmail) {
-            event(new BookingChanged($booking, $changes));
-        }
-        flashMessage('success', 'Booking changed', __('Booking has been changed!'));
-        return to_route('bookings.event.index', $booking->event);
+        return to_route('admin.events.bookings.index', $booking->event);
     }
 
     public function destroy(Booking $booking): RedirectResponse
     {
         if ($booking->event->endEvent >= now()) {
-            if ($booking->user && $booking->user->exists) {
+            if ($booking->user_id) {
                 event(new BookingDeleted($booking->event, $booking->user));
-            } 
+            }
+
             $booking->delete();
-            flashMessage('success', 'Booking deleted!', __('Booking has been deleted.'));
-            return to_route('bookings.event.index', $booking->event);
+            flashMessage('success', __('Booking deleted!'), __('Booking has been deleted.'));
+
+            return to_route('admin.events.bookings.index', $booking->event);
         }
+
         flashMessage('danger', __('Danger'), __('Booking can no longer be deleted'));
+
         return back();
     }
 
-    public function export(Event $event, Request $request): BinaryFileResponse
+    public function destroyAll(Event $event): RedirectResponse
     {
-        activity()
-            ->by(auth()->user())
-            ->on($event)
-            ->log('Export triggered');
+        if ($event->endEvent <= now()) {
+            flashMessage('danger', __('Danger'), __('Booking can no longer be deleted'));
 
-        return (new BookingsExport($event, $request->vacc))->download('bookings.csv');
-    }
-
-    public function importForm(Event $event)
-    {
-        return view('event.admin.import', compact('event'));
-    }
-
-    public function import(ImportBookings $request, Event $event): RedirectResponse
-    {
-        activity()
-            ->by(auth()->user())
-            ->on($event)
-            ->log('Import triggered');
-        $file = $request->file('file');
-        (new BookingsImport($event))->import($file);
-        Storage::delete($file->getRealPath());
-        flashMessage('success', __('Flights imported'), __('Flights have been imported'));
-        return to_route('bookings.event.index', $event);
-    }
-
-    public function adminAutoAssignForm(Event $event): View
-    {
-        return view('event.admin.autoAssign', compact('event'));
-    }
-
-    public function adminAutoAssign(AutoAssign $request, Event $event): RedirectResponse
-    {
-        // @TODO Optimise this, for now it's a ugly fix
-        $bookings = $event->bookings()
-            ->with(['flights' => function ($query) {
-                $query->orderBy('ctot');
-            }]);
-
-        if (!$request->checkAssignAllFlights) {
-            $bookings = $bookings->where('status', BookingStatus::BOOKED->value);
+            return back();
         }
-        $bookings = $bookings->get();
-        $count = 0;
-        $flOdd = $request->maxFL;
-        $flEven = $request->minFL;
-        foreach ($bookings as $booking) {
-            $flight = $booking->flights()->first();
-            $count++;
-            if ($count % 2 == 0) {
-                $flight->fill([
-                    'oceanicTrack' => $request->oceanicTrack2,
-                    'route' => $request->route2,
-                    'oceanicFL' => $flEven,
-                ]);
-                $flEven = $flEven + 10;
-                if ($flEven > $request->maxFL) {
-                    $flEven = $request->minFL;
-                }
-            } else {
-                $flight->fill([
-                    'oceanicTrack' => $request->oceanicTrack1,
-                    'route' => $request->route1,
-                    'oceanicFL' => $flOdd,
-                ]);
-                $flOdd = $flOdd - 10;
-                if ($flOdd < $request->minFL) {
-                    $flOdd = $request->maxFL;
-                }
-            }
-            $flight->save();
-        }
-        flashMessage('success', __('Bookings changed'), __(':count bookings have been Auto-Assigned a FL, and route', ['count' => $count]));
+
         activity()
             ->by(auth()->user())
             ->on($event)
-            ->withProperties(
-                [
-                    'Track 1' => $request->oceanicTrack1,
-                    'Route 1' => $request->route1,
-                    'Track 2' => $request->oceanicTrack2,
-                    'Route 2' => $request->route2,
-                    'count' => $count,
-                ]
-            )
-            ->log('Flights auto-assigned');
+            ->log('Delete all bookings');
+
+        $event->bookings()->delete();
+        flashMessage('success', __('Bookings deleted'), __('All bookings have been deleted'));
+
         return to_route('admin.events.index');
-    }
-
-    public function routeAssignForm(Event $event): View
-    {
-        return view('event.admin.routeAssign', compact('event'));
-    }
-
-
-    public function routeAssign(RouteAssign $request, Event $event): RedirectResponse
-    {
-        activity()
-            ->by(auth()->user())
-            ->on($event)
-            ->log('Route assign triggered');
-        $file = $request->file('file');
-        (new FlightRouteAssign())->import($file);
-        Storage::delete($file);
-        flashMessage('success', __('Routes assigned'), __('Routes have been assigned to flights'));
-        return to_route('bookings.event.index', $event);
     }
 }

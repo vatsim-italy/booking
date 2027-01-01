@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\User;
 
 use App\Http\Requests\Request;
@@ -8,14 +10,12 @@ class UpdateUserSettings extends Request
 {
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
-    public function rules()
+    public function rules(): array
     {
         return [
-            'airport_view' => 'required|int:1',
-            'use_monospace_font' => 'required|boolean'
+            'airport_view' => ['required', 'int:1'],
+            'use_monospace_font' => ['required', 'boolean']
         ];
     }
 
@@ -24,6 +24,7 @@ class UpdateUserSettings extends Request
      *
      * @return array
      */
+    #[\Override]
     public function attributes()
     {
         return [

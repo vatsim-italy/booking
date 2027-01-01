@@ -2,61 +2,55 @@
 
 namespace App\Exports;
 
-use App\Models\Event;
-use App\Enums\BookingStatus;
 use App\Enums\EventType;
-use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithColumnFormatting;
-use PhpOffice\PhpSpreadsheet\Shared\Date;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use App\Models\Booking;
+use App\Models\Event;
+use Spatie\SimpleExcel\SimpleExcelWriter;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class BookingsExport implements FromCollection, WithColumnFormatting, WithMapping
+class BookingsExport
 {
-    use Exportable;
-
-    public function __construct(public Event $event, public ?bool $vacc)
+    public function __construct(public Event $event)
     {
-        $this->event = $event;
-        $this->vacc = $vacc;
+    }
+
+    public function download(string $fileName): BinaryFileResponse
+    {
+        $path = tempnam(sys_get_temp_dir(), 'bookings-export') . '.csv';
+
+        $writer = SimpleExcelWriter::create($path)->noHeaderRow();
+
+        $this->event->bookings()
+            ->with(['user', 'flights.airportDep', 'flights.airportArr'])
+            ->booked()
+            ->get()
+            ->each(fn (Booking $booking): SimpleExcelWriter => $writer->addRow($this->map($booking)));
+
+        $writer->close();
+
+        return response()->download($path, $fileName)->deleteFileAfterSend();
     }
 
     /**
-     * @return \Illuminate\Support\Collection
+     * @return list<mixed>
      */
-    public function collection()
-    {
-        return $this->event->bookings()->with('flights')->whereStatus(BookingStatus::BOOKED->value)->get();
-    }
-
-    public function map($booking): array
+    public function map(Booking $booking): array
     {
         if ($this->event->event_type_id == EventType::MULTIFLIGHTS->value) {
-            $flight1 = $booking->flights()->first();
-            $flight2 = $booking->flights()->whereKeyNot($flight1->id)->first();
-            if ($this->vacc) {
-                return [
-                    $booking->user->full_name,
-                    $booking->user_id,
-                    $booking->user->email,
-                    $booking->callsign,
-                    $flight1->airportDep->icao,
-                    $flight2->airportDep->icao,
-                    $flight2->airportArr->icao,
-                ];
-            }
+            $flight1 = $booking->flights->first();
+            $flight2 = $booking->flights->where('id', '!=', $flight1->id)->first();
             return [
                 $booking->user->full_name,
                 $booking->user_id,
                 $booking->callsign,
                 $flight1->airportDep->icao,
-                $flight1->ctot ? Date::dateTimeToExcel($flight1->ctot) : null,
+                $flight1->ctot?->format('H:i:s'),
                 $flight2->airportDep->icao,
-                $flight2->ctot ? Date::dateTimeToExcel($flight2->ctot) : null,
+                $flight2->ctot?->format('H:i:s'),
                 $flight2->airportArr->icao,
             ];
         }
+
         $flight = $booking->flights->first();
         return [
             $booking->user->full_name,
@@ -66,23 +60,9 @@ class BookingsExport implements FromCollection, WithColumnFormatting, WithMappin
             $flight->airportDep->icao,
             $flight->airportArr->icao,
             $flight->getRawOriginal('oceanicFL'),
-            $flight->ctot ? Date::dateTimeToExcel($flight->ctot) : null,
-            $flight->eta ? Date::dateTimeToExcel($flight->eta) : null,
+            $flight->ctot?->format('H:i:s'),
+            $flight->eta?->format('H:i:s'),
             $flight->route,
-        ];
-    }
-
-    public function columnFormats(): array
-    {
-        if ($this->event->event_type_id == EventType::MULTIFLIGHTS->value && !$this->vacc) {
-            return [
-                'E' => NumberFormat::FORMAT_DATE_TIME4,
-                'G' => NumberFormat::FORMAT_DATE_TIME4,
-            ];
-        }
-        return [
-            'H' => NumberFormat::FORMAT_DATE_TIME4,
-            'I' => NumberFormat::FORMAT_DATE_TIME4,
         ];
     }
 }

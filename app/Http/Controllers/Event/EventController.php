@@ -10,6 +10,8 @@ class EventController extends Controller
 {
     public function __invoke(Event $event): View
     {
-        return view('event.show', compact('event'));
+        abort_unless($event->is_online, 404);
+
+        return view('event.show', ['event' => $event]);
     }
 }

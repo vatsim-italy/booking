@@ -4,24 +4,43 @@ namespace App\Http\Controllers\Airport;
 
 use App\Models\Airport;
 use Illuminate\View\View;
-use App\Policies\AirportPolicy;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Airport\Admin\StoreAirport;
 use App\Http\Requests\Airport\Admin\UpdateAirport;
 
-class AirportAdminController extends AdminController
+class AirportAdminController extends Controller
 {
     public function __construct()
     {
-        $this->authorizeResource(AirportPolicy::class, 'airport');
+        $this->authorizeResource(Airport::class, 'airport');
     }
 
     public function index(): View
     {
-        $airports = Airport::with(['flightsDep', 'flightsArr', 'eventDep', 'eventArr'])
-            ->paginate(100);
-        return view('airport.admin.overview', compact('airports'));
+        return view('airport.admin.overview');
+    }
+
+    /**
+     * Return airports matching the search term as JSON for searchable selects.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $term = (string) $request->query('q', '');
+
+        $airports = Airport::query()
+            ->when($term !== '', fn ($query) => $query->search($term))
+            ->limit(50)
+            ->get(['id', 'icao', 'iata', 'name']);
+
+        return response()->json(
+            $airports->map(fn (Airport $airport): array => [
+                'value' => $airport->id,
+                'label' => $airport->dropdownLabel(),
+            ])
+        );
     }
 
     public function create(): View
@@ -32,43 +51,46 @@ class AirportAdminController extends AdminController
     public function store(StoreAirport $request): RedirectResponse
     {
         $airport = Airport::create($request->validated());
-        flashMessage('success', __('Done'), __(':airport has been added!', ['airport' => "$airport->name [$airport->icao | $airport->iata]"]));
+        flashMessage('success', __('Done'), __(':airport has been added!', ['airport' => sprintf('%s [%s | %s]', $airport->name, $airport->icao, $airport->iata)]));
         return to_route('admin.airports.index');
     }
 
     public function show(Airport $airport): View
     {
-        return view('airport.admin.show', compact('airport'));
+        return view('airport.admin.show', ['airport' => $airport]);
     }
 
     public function edit(Airport $airport): View
     {
-        return view('airport.admin.form', compact('airport'));
+        return view('airport.admin.form', ['airport' => $airport]);
     }
 
     public function update(UpdateAirport $request, Airport $airport): RedirectResponse
     {
         $airport->update($request->validated());
-        flashMessage('success', __('Done'), __(':airport has been updated!', ['airport' => "$airport->name [$airport->icao | $airport->iata]"]));
+        flashMessage('success', __('Done'), __(':airport has been updated!', ['airport' => sprintf('%s [%s | %s]', $airport->name, $airport->icao, $airport->iata)]));
 
         return to_route('admin.airports.index');
     }
 
     public function destroy(Airport $airport): RedirectResponse
     {
-        if ($airport->flightsDep->isEmpty() && $airport->flightsArr->isEmpty()) {
+        if ($airport->flightsDep->isEmpty()
+            && $airport->flightsArr->isEmpty()
+            && $airport->eventDep->isEmpty()
+            && $airport->eventArr->isEmpty()) {
             $airport->delete();
-            flashMessage('success', __('Done'), __(':airport has been deleted!', ['airport' => "$airport->name [$airport->icao | $airport->iata]"]));
+            flashMessage('success', __('Done'), __(':airport has been deleted!', ['airport' => sprintf('%s [%s | %s]', $airport->name, $airport->icao, $airport->iata)]));
 
-            return redirect()->back();
-        } else {
-            flashMessage(
-                'danger',
-                __('Warning'),
-                __(':airport could not be deleted! It\'s linked to another event', ['airport' => "$airport->name [$airport->icao | $airport->iata]"])
-            );
-            return redirect()->back();
+            return back();
         }
+
+        flashMessage(
+            'danger',
+            __('Warning'),
+            __(":airport could not be deleted! It's linked to another event", ['airport' => sprintf('%s [%s | %s]', $airport->name, $airport->icao, $airport->iata)])
+        );
+        return back();
     }
 
     public function destroyUnused()

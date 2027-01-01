@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /*
  * DO NOT PUBLISH THE KEY, SECRET AND CERT TO CODE REPOSITORIES
  * FOR SECURITY. PLEASE USE LARAVEL'S .envFILES TO PROTECT
@@ -9,7 +12,6 @@
  * Modify the three constants below to match the keys in your .env, otherwise it will use what you enter
  * on the second line of the key/secret/cert elements
  */
-
 return [
 
     /*
@@ -31,7 +33,7 @@ return [
     /**
      * The scopes the user will be requested
      */
-    'scopes' => explode(',', env('OAUTH_SCOPES', 'full_name,email')),
+    'scopes' => explode(',', (string) env('OAUTH_SCOPES', 'full_name,email')),
 
     /*
      * OAuth variable mapping

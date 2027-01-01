@@ -11,52 +11,30 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <!-- Fonts -->
-    <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-    <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300..600" rel="stylesheet" type="text/css">
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;800" rel="stylesheet" type="text/css">
-
-    <!-- Styles -->
-    <link href="{{ mix('css/app.css') }}" rel="stylesheet">
+    <!-- Styles & Scripts -->
+    @vite(['resources/sass/app.scss', 'resources/js/app.js'])
+    @if (request()->routeIs('admin*'))
+        @vite(['resources/js/flatpickr.js', 'resources/js/tinymce.js'])
+    @endif
 
     @livewireStyles
 
     <!-- Robots -->
     <meta name="robots" content="noindex" />
-
-    <!-- Scripts -->
-    <script src="{{ mix('js/manifest.js') }}"></script>
-    <script src="{{ mix('js/vendor.js') }}"></script>
-    <script src="{{ mix('js/app.js') }}"></script>
-    @if (request()->routeIs('admin*'))
-        <script src="{{ mix('js/alpine.js') }}" defer></script>
-        <script src="{{ mix('js/tinymce.js') }}" defer></script>
-    @endif
-    @if (request()->routeIs('atc*'))
-        <script src="{{ mix('js/fullcalendar.js') }}"></script>
-    @endif
 </head>
 
 <body>
     <div id="app">
         <!-- Skip link (accessibility) -->
-        <a class="sr-only sr-only-focusable position-absolute bg-white p-2"
-            style="z-index: 1080;" href="#main-content">{{ __('Skip to content') }}</a>
+        <a class="skip-link visually-hidden-focusable position-absolute bg-white p-2" href="#main-content">{{ __('Skip to content') }}</a>
 
         @include('layouts.navbar')
-        @if(now()->lt(\Carbon\Carbon::parse('2026-07-27')))
-        <div class="alert alert-dismissible fade show notice-banner mb-0 py-1 text-center small" role="alert">
-            <i class="fas fa-triangle-exclamation mr-1"></i>
-            We are aware of recent issues affecting slot booking. A fix has been deployed and operations appear to be back to normal.
-        </div>
-        @endif
         <main class="py-4" id="main-content" tabindex="-1">
             <div class="container">
 
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb">
                         @foreach (Breadcrumbs::current() as $crumbs)
-
                             @if ($crumbs->url() && !$loop->last)
                                 <li class="breadcrumb-item">
                                     <a href="{{ $crumbs->url() }}">{{ $crumbs->title() }}</a>
@@ -64,7 +42,6 @@
                             @else
                                 <li class="breadcrumb-item active" aria-current="page">{{ $crumbs->title() }}</li>
                             @endif
-
                         @endforeach
                     </ol>
                 </nav>
@@ -74,6 +51,7 @@
             </div>
         </main>
     </div>
+    @stack('forms')
     <!-- Scripts -->
     @stack('scripts')
     @livewireScripts

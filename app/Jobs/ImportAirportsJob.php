@@ -2,26 +2,18 @@
 
 namespace App\Jobs;
 
-use Illuminate\Bus\Queueable;
 use App\Imports\AirportsImport;
-use Illuminate\Queue\SerializesModels;
+use App\Services\AirportImporter;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 class ImportAirportsJob implements ShouldQueue, ShouldBeUnique
 {
-    use Dispatchable;
-    use InteractsWithQueue;
-    use Queueable;
-    use SerializesModels;
+    use \Illuminate\Foundation\Queue\Queueable;
 
     /**
      * Create a new job instance.
-     *
-     * @return void
      */
     public function __construct()
     {
@@ -30,20 +22,17 @@ class ImportAirportsJob implements ShouldQueue, ShouldBeUnique
 
     /**
      * Execute the job.
-     *
-     * @return void
      */
     public function handle(): void
     {
         $file = 'import_' . time() . '.csv';
         Storage::disk('local')->put(
             $file,
-            file_get_contents('https://raw.githubusercontent.com/mborsetti/airportsdata/main/airportsdata/airports.csv')
+            file_get_contents(AirportImporter::SOURCE_URL)
         );
-        (new AirportsImport())->queue($file)->chain([
-            function () use ($file) {
-                Storage::delete($file);
-            }
-        ]);
+
+        (new AirportsImport())->import($file, 'local');
+
+        Storage::disk('local')->delete($file);
     }
 }

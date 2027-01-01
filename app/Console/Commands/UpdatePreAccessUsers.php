@@ -2,51 +2,30 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
 use App\Models\User;
+use App\Services\PreAccessService;
+use Illuminate\Console\Command;
 
+#[\Illuminate\Console\Attributes\Description('Give pre-access to known users that are on one of the pre-access lists.')]
+#[\Illuminate\Console\Attributes\Signature('users:update-preaccess')]
 class UpdatePreAccessUsers extends Command
 {
-    protected $signature = 'users:update-preaccess';
-    protected $description = 'Update users with pre-access from external JSON';
-
-    public function handle(): int
+    /**
+     * Execute the console command.
+     */
+    public function handle(PreAccessService $preAccess): int
     {
-        $this->info('Fetching pre-access URLs...');
+        $users = User::query()
+            ->whereKey($preAccess->cids())
+            ->where('is_preaccess', false)
+            ->get();
 
-        $urlsListResponse = Http::get('https://cdn.vatita.net/Eventi/bookings_preaccess/index.json');
-        if (!$urlsListResponse->ok()) {
-            $this->error('Failed to fetch URLs list.');
-            return 1;
+        foreach ($users as $user) {
+            $user->forceFill(['is_preaccess' => true])->save();
         }
 
-        $urls = $urlsListResponse->json(); // ["https://cdn.vatita.net/Eventi/bookings_preaccess/streamers.json", ...]
+        $this->info(sprintf('Gave pre-access to %d user(s).', $users->count()));
 
-        foreach ($urls as $url) {
-            $this->info("Fetching user IDs from $url ...");
-
-            $response = Http::get($url);
-            if (!$response->ok()) {
-                $this->warn("Failed to fetch $url, skipping...");
-                continue;
-            }
-
-            $userIds = $response->json(); // ["10000011", ...]
-
-            foreach ($userIds as $userId) {
-                $user = User::where('id', $userId)->first();
-                if (!$user) continue;
-
-                if (!$user->is_preaccess) {
-                    $user->is_preaccess = true;
-                    $user->save();
-                    $this->info("Updated user {$user->id} to pre-access.");
-                }
-            }
-        }
-
-        $this->info('Done.');
         return Command::SUCCESS;
     }
 }

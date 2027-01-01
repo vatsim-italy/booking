@@ -14,28 +14,28 @@
             <div class="{{ $events->count() === 1 ? 'col-12' : 'col-xl-6 col-lg-6' }} col-md-12 col-sm-12">
                 <div class="card card-hover event-card">
                     @if ($event->image_url)
-                        <a href="{{ route('bookings.event.index', $event) }}">
+                        <a href="{{ route('events.bookings.index', $event) }}">
                             <img src="{{ $event->image_url }}" class="event-card-img card-img-top"
                                 alt="{{ $event->name }}">
                         </a>
                     @endif
                     <div class="card-body event-card-body">
                         <h4 class="event-title text-primary"><a
-                                href="{{ route('bookings.event.index', $event) }}">{{ $event->name }}</a></h4>
+                                href="{{ route('events.bookings.index', $event) }}">{{ $event->name }}</a></h4>
                         <div class="my-2">
                             <span class="meta-chip">
-                                <i class="fas fa-calendar mr-1"></i>{{ $event->startEvent->toFormattedDateString() }}
+                                <i class="fas fa-calendar me-1"></i>{{ $event->startEvent->toFormattedDateString() }}
                             </span>
                             <span class="meta-chip">
-                                <i class="fas fa-clock mr-1"></i>{{ $event->startEvent->format('H:i\z') }} -
+                                <i class="fas fa-clock me-1"></i>{{ $event->startEvent->format('H:i\z') }} -
                                 {{ $event->endEvent->format('H:i\z') }}
                             </span>
                         </div>
                         {!! $event->description !!}
                     </div>
                     <div class="card-footer bg-white border-0 pb-3">
-                        <a href="{{ route('bookings.event.index', $event) }}" class="btn btn-success">
-                            <i class="fas fa-chair mr-1"></i> {{ __('See Available Slots') }}
+                        <a href="{{ route('events.bookings.index', $event) }}" class="btn btn-success">
+                            <i class="fas fa-chair me-1"></i> {{ __('See Available Slots') }}
                         </a>
                     </div>
                 </div>

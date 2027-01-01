@@ -1,0 +1,164 @@
+<?php
+
+use App\Enums\BookingStatus;
+use App\Enums\EventType;
+use App\Livewire\Bookings;
+use App\Models\Booking;
+use App\Models\Event;
+use App\Models\User;
+use Livewire\Livewire;
+
+it('renders for admin even when event is offline', function (): void {
+    $event = Event::factory()->create(['is_online' => false]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSee('Slot Table');
+});
+
+it('renders for non-admin user when event is online', function (): void {
+    /** @var \App\Models\User $user */
+    $user = User::factory()->create();
+    $event = Event::factory()->create(['is_online' => true]);
+
+    Livewire::actingAs($user)
+        ->test(Bookings::class, ['event' => $event])
+        ->assertSee('Slot Table');
+});
+
+it('returns 404 for non-admin user when event is offline', function (): void {
+    /** @var \App\Models\User $user */
+    $user = User::factory()->create();
+    $event = Event::factory()->create(['is_online' => false]);
+
+    Livewire::actingAs($user)
+        ->test(Bookings::class, ['event' => $event])
+        ->assertStatus(404);
+});
+
+it('shows filter buttons for FLYIN events', function (): void {
+    $event = Event::factory()->create(['event_type_id' => EventType::FLYIN->value]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSee('Departures')
+        ->assertSee('Arrivals');
+});
+
+it('hides filter buttons for non-FLYIN/GROUPFLIGHT event types', function (): void {
+    $event = Event::factory()->create(['event_type_id' => EventType::ONEWAY->value]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertDontSee('Departures')
+        ->assertDontSee('Arrivals');
+});
+
+it('updates the filter property when setFilter is called', function (): void {
+    $event = Event::factory()->create(['event_type_id' => EventType::FLYIN->value]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSet('filter', null)
+        ->call('setFilter', 'departures')
+        ->assertSet('filter', 'departures')
+        ->call('setFilter', 'arrivals')
+        ->assertSet('filter', 'arrivals');
+});
+
+it('enables polling when event is currently active', function (): void {
+    $event = Event::factory()->create([
+        'is_online' => true,
+        'startEvent' => now()->subHour(),
+        'endEvent' => now()->addHours(2),
+        'startBooking' => now()->subHour(),
+        'endBooking' => now()->addHour(),
+    ]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSet('refreshInSeconds', 15);
+});
+
+it('disables polling when event is not yet active', function (): void {
+    // Default factory creates events with startBooking in the future
+    $event = Event::factory()->create();
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSet('refreshInSeconds', 0);
+});
+
+it('counts total and booked bookings correctly', function (): void {
+    $event = Event::factory()->create(['is_online' => true]);
+
+    $booked = Booking::factory()->booked()->create(['event_id' => $event->id]);
+    $unassigned = Booking::factory()->unassigned()->create(['event_id' => $event->id]);
+
+    // withWhereHas requires flights to exist for a booking to be counted
+    $booked->flights()->create(['dep' => $event->dep, 'arr' => $event->arr]);
+    $unassigned->flights()->create(['dep' => $event->dep, 'arr' => $event->arr]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSet('total', 2)
+        ->assertSet('booked', 1);
+});
+
+it('shows admins a link to manage bookings instead of admin actions', function (): void {
+    /** @var User $admin */
+    $admin = User::factory()->admin()->create();
+    $event = Event::factory()->create(['event_type_id' => EventType::ONEWAY->value]);
+    $booking = Booking::factory()->create(['event_id' => $event->id]);
+    \App\Models\Flight::factory()->create(['booking_id' => $booking->id]);
+
+    Livewire::actingAs($admin)
+        ->test(Bookings::class, ['event' => $event])
+        ->assertSee(route('admin.events.bookings.index', $event))
+        ->assertDontSee(route('admin.events.bookings.create', $event))
+        ->assertDontSee(route('admin.bookings.edit', $booking))
+        ->assertDontSee(route('admin.bookings.destroy', $booking));
+});
+
+it('hides the manage bookings link from pilots', function (): void {
+    /** @var User $user */
+    $user = User::factory()->create();
+    $event = Event::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test(Bookings::class, ['event' => $event])
+        ->assertDontSee(route('admin.events.bookings.index', $event));
+});
+
+it('filters the slots', function (): void {
+    $event = Event::factory()->create(['startBooking' => now()->subDay(), 'endBooking' => now()->addDay()]);
+    $plain = Booking::factory()->unassigned()->create(['event_id' => $event->id, 'callsign' => 'ITY1']);
+    $custom = Booking::factory()->reserved()->create([
+        'event_id' => $event->id,
+        'callsign' => 'ITY2',
+        'is_request_slot' => true,
+        'user_id' => User::factory(),
+    ]);
+    \App\Models\Flight::factory()->create(['booking_id' => $plain->id, 'dep' => $event->dep]);
+    \App\Models\Flight::factory()->create(['booking_id' => $custom->id, 'dep' => $event->arr]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSee(['ITY1', 'ITY2'])
+        ->set('customOnly', true)->assertDontSee('ITY1')->assertSee('ITY2')
+        ->assertSet('total', 2)
+        ->call('resetFilters')->assertSee(['ITY1', 'ITY2'])
+        ->set('status', (string) BookingStatus::UNASSIGNED->value)->assertSee('ITY1')->assertDontSee('ITY2')
+        ->call('resetFilters')
+        ->set('dep', strtolower($event->airportArr->icao))->assertDontSee('ITY1')->assertSee('ITY2');
+});
+
+it('sorts the slots by their time at the event airport', function (): void {
+    $event = Event::factory()->create(['startBooking' => now()->subDay(), 'endBooking' => now()->addDay()]);
+    $other = \App\Models\Airport::factory()->create();
+    $event->update(['arr' => $event->dep]);
+    $at = fn (int $hours): \Illuminate\Support\Carbon => $event->startEvent->copy()->addHours($hours);
+
+    foreach ([
+        ['LATE', $event->dep, $other->id, $at(3), $at(4)],
+        ['ARRIVAL', $other->id, $event->arr, $at(0), $at(2)],
+        ['EARLY', $event->dep, $other->id, $at(1), $at(5)],
+    ] as [$callsign, $dep, $arr, $ctot, $eta]) {
+        $booking = Booking::factory()->unassigned()->create(['event_id' => $event->id, 'callsign' => $callsign]);
+        \App\Models\Flight::factory()->create(['booking_id' => $booking->id, 'dep' => $dep, 'arr' => $arr, 'ctot' => $ctot, 'eta' => $eta]);
+    }
+
+    Livewire::test(Bookings::class, ['event' => $event])->assertSeeInOrder(['EARLY', 'ARRIVAL', 'LATE']);
+});

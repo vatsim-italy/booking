@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
-use App\Enums\BookingStatus;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -16,10 +17,9 @@ class EventResource extends JsonResource
      * @param  \Illuminate\Http\Request  $request
      * @return array
      */
+    #[\Override]
     public function toArray($request)
     {
-        $total = $this->bookings->count();
-        $booked = $total - $this->bookings->where('status', BookingStatus::BOOKED->value)->count();
         return [
             'id' => $this->id,
             'event_type' => $this->type->name,
@@ -27,8 +27,8 @@ class EventResource extends JsonResource
             'slug' => $this->slug,
             'image_url' => $this->image_url,
             'description' => $this->description,
-            'dep' => $this->airportDep->icao,
-            'arr' => $this->airportArr->icao,
+            'dep' => $this->airportDep?->icao,
+            'arr' => $this->airportArr?->icao,
             'startEvent' => (string) $this->startEvent,
             'endEvent' => (string) $this->endEvent,
             'startBooking' => (string) $this->startBooking,
@@ -39,14 +39,14 @@ class EventResource extends JsonResource
             'is_oceanic_event' => (bool) $this->is_oceanic_event,
             'created_at' => (string) $this->created_at,
             'updated_at' => (string) $this->updated_at,
-            'url' => route('bookings.event.index', $this),
-            'total_bookings_count' => $total,
-            'available_bookings_count' => $booked,
+            'url' => route('events.bookings.index', $this),
+            'total_bookings_count' => $this->bookings_count,
+            'available_bookings_count' => $this->available_bookings_count,
             'links' => [
-                'bookings' => url('/api/events/' . $this->slug . '/bookings'),
-                'dep' => url('/api/airports/' . $this->airportDep->icao),
-                'arr' => url('/api/airports/' . $this->airportArr->icao),
-            ]
+                'bookings' => route('v1.events.bookings.index', $this),
+                'dep' => $this->airportDep ? route('v1.airports.show', $this->airportDep) : null,
+                'arr' => $this->airportArr ? route('v1.airports.show', $this->airportArr) : null,
+            ],
         ];
     }
 }

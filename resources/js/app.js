@@ -5,13 +5,80 @@
  */
 
 import './bootstrap';
+import './airport-select';
 
 // Importing Font Awesome
 import { dom, library } from '@fortawesome/fontawesome-svg-core'
-import { far } from '@fortawesome/free-regular-svg-icons'
-import { fas } from '@fortawesome/free-solid-svg-icons'
-import { fab } from '@fortawesome/free-brands-svg-icons'
+import {
+    faCalendar,
+    faCalendarAlt,
+    faCalendarTimes,
+    faChair,
+    faCheck,
+    faCheckCircle,
+    faChevronRight,
+    faClock,
+    faCopyright,
+    faEdit,
+    faEnvelope,
+    faExclamationTriangle,
+    faExternalLinkAlt,
+    faFileExcel,
+    faFileExport,
+    faFileImport,
+    faInfoCircle,
+    faLink,
+    faList,
+    faLongArrowAltRight,
+    faPlane,
+    faPlaneArrival,
+    faPlaneDeparture,
+    faPlus,
+    faSave,
+    faSearch,
+    faShieldAlt,
+    faStar,
+    faSyncAlt,
+    faTimes,
+    faTrash,
+    faUndo,
+    faUserCheck,
+} from '@fortawesome/free-solid-svg-icons'
 
-library.add(far, fas, fab);
+library.add(
+    faCalendar,
+    faCalendarAlt,
+    faCalendarTimes,
+    faChair,
+    faCheck,
+    faCheckCircle,
+    faChevronRight,
+    faClock,
+    faCopyright,
+    faEdit,
+    faEnvelope,
+    faExclamationTriangle,
+    faExternalLinkAlt,
+    faFileExcel,
+    faFileExport,
+    faFileImport,
+    faInfoCircle,
+    faLink,
+    faList,
+    faLongArrowAltRight,
+    faPlane,
+    faPlaneArrival,
+    faPlaneDeparture,
+    faPlus,
+    faSave,
+    faSearch,
+    faShieldAlt,
+    faStar,
+    faSyncAlt,
+    faTimes,
+    faTrash,
+    faUndo,
+    faUserCheck,
+);
 
 dom.watch();

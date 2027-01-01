@@ -1,10 +1,10 @@
-@if(session('text'))
+@if (session('text'))
     @push('scripts')
-        <script>
+        <script type="module">
             Swal.fire({
-                title: '{{ session('title') }}',
-                html: `{!! session('text') !!}`,
-                icon: '{{ session('type') }}'
+                title: @js((string) session('title')),
+                text: @js((string) session('text')),
+                icon: @js(session('type') === 'danger' ? 'error' : session('type'))
             })
         </script>
     @endpush

@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - Dockerfile
-      - Dockerfile.slim
       - .dockerignore
       - apache/**
       - composer.json
       - composer.lock
       - package.json
       - package-lock.json
+      - vite.config.js
 
 jobs:
   build:

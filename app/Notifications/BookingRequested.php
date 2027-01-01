@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Models\Booking;
-use App\Models\Event;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,8 +14,6 @@ class BookingRequested extends Notification implements ShouldQueue
 
     /**
      * Create a new notification instance.
-     *
-     * @return void
      */
     public function __construct(public Booking $booking)
     {
@@ -25,11 +22,8 @@ class BookingRequested extends Notification implements ShouldQueue
 
     /**
      * Get the notification's delivery channels.
-     *
-     * @param  mixed  $notifiable
-     * @return array
      */
-    public function via($notifiable)
+    public function via(mixed $notifiable): array
     {
         return ['mail'];
     }
@@ -37,14 +31,13 @@ class BookingRequested extends Notification implements ShouldQueue
     /**
      * Get the mail representation of the notification.
      *
-     * @param  mixed  $notifiable
      * @return MailMessage
      */
-    public function toMail($notifiable)
+    public function toMail(mixed $notifiable)
     {
         $booking = $this->booking;
+        $subject = $booking->event->name . ': ' . __('Booking requested');
 
-        $subject = __('Booking requested');
         return (new MailMessage())
             ->subject($subject)
             ->markdown('emails.booking.requested', ['booking' => $booking]);
@@ -52,14 +45,11 @@ class BookingRequested extends Notification implements ShouldQueue
 
     /**
      * Get the array representation of the notification.
-     *
-     * @param  mixed  $notifiable
-     * @return array
      */
-    public function toArray($notifiable)
+    public function toArray(mixed $notifiable): array
     {
         return [
-            'event_id' => $this->event->id,
+            //
         ];
     }
 }

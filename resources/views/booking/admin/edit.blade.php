@@ -10,90 +10,105 @@
 
                 <div class="card-body">
                     <x-form :action="route('admin.bookings.update', $booking)" method="PATCH">
-                        @bind($booking)
-                        <x-form-group name="is_editable" :label="__('Editable?')" inline>
-                            <x-form-radio name="is_editable" value="0" :label="__('No')" required />
-                            <x-form-radio name="is_editable" value="1" :label="__('Yes')" required />
-                            @slot('help')
-                                <small class="form-text text-muted">
-                                    {{ __('Choose if you want the booking to be editable (Callsign and Aircraft Code only) by users. This is useful when using \'import only\', but want to add extra slots') }}
-                                </small>
-                            @endslot
-                        </x-form-group>
+                        <x-forms.form-group name="is_callsign_editable" :label="__('Callsign editable?')" inline>
+                            <x-forms.radio name="is_callsign_editable" value="0" :label="__('No')" inline required
+                                           :should-be-checked="old('is_callsign_editable', $booking->is_callsign_editable) == 0" />
+                            <x-forms.radio name="is_callsign_editable" value="1" :label="__('Yes')" inline required
+                                           :should-be-checked="old('is_callsign_editable', $booking->is_callsign_editable) == 1" />
+                            <x-slot:help>
+                                {{ __('Choose if you want the Callsign to be editable by the users. This can be useful if you imported aircraft types only, and want the user to fly under their own callsign') }}
+                            </x-slot:help>
+                        </x-forms.form-group>
 
-                        <x-form-group name="is_request_slot" :label="__('Request slot?')" inline>
-                            <x-form-radio name="is_request_slot" value="0" :label="__('No')" required />
-                            <x-form-radio name="is_request_slot" value="1" :label="__('Yes')" required />
-                            @slot('help')
-                                <small class="form-text text-muted">
-                                    {{ __('Choose if you want the booking to be requested and then manually verified by a staff member (Callsign, Aircraft Code, DEP or ARR airport editable by users).') }}
-                                </small>
-                            @endslot
-                        </x-form-group>
+                        <x-forms.form-group name="is_actype_editable" :label="__('Aircraft code editable?')" inline>
+                            <x-forms.radio name="is_actype_editable" value="0" :label="__('No')" inline required
+                                           :should-be-checked="old('is_actype_editable', $booking->is_actype_editable) == 0" />
+                            <x-forms.radio name="is_actype_editable" value="1" :label="__('Yes')" inline required
+                                           :should-be-checked="old('is_actype_editable', $booking->is_actype_editable) == 1" />
+                            <x-slot:help>
+                                {{ __('Choose if you want the Aircraft Code to be editable by the users. This can be useful if you imported callsigns only, and want the user to choose an aircraft of their choice') }}
+                            </x-slot:help>
+                        </x-forms.form-group>
 
-                        <x-form-input name="callsign" :label="__('Callsign')" maxlength="7" />
-                        <x-form-input name="acType" :label="__('Aircraft code')" minlength="3" maxlength="4" />
+                        <x-forms.form-group name="is_request_slot" :label="__('Request slot?')" inline>
+                            <x-forms.radio name="is_request_slot" value="0" :label="__('No')" inline required :should-be-checked="old('is_request_slot', $booking->is_request_slot) == 0" />
+                            <x-forms.radio name="is_request_slot" value="1" :label="__('Yes')" inline required :should-be-checked="old('is_request_slot', $booking->is_request_slot) == 1" />
+                            <x-slot:help>
+                                {{ __('Choose if you want the pilot to fill in the callsign, the aircraft code, and every airport that is set to ZZZZ.') }}
+                            </x-slot:help>
+                        </x-forms.form-group>
 
-                        @bind($flight)
+                        <div class="row">
+                            <div class="col-md-6">
+                                <x-forms.input name="callsign" :label="__('Callsign')" maxlength="7" :value="$booking->callsign" />
+                            </div>
+                            <div class="col-md-6">
+                                <x-forms.input name="acType" :label="__('Aircraft code')" minlength="3" maxlength="4" :value="$booking->acType" />
+                            </div>
+                        </div>
 
-                        <x-form-group inline>
-                            <x-form-input name="ctot" :bind="false" value="{{ $flight->ctot?->format('H:i') }}" type="time" :label="'<i class=\'fa fa-clock\'></i> ' . __('CTOT')">
-                                @slot('append')
+                        <x-forms.form-group inline>
+                            <x-forms.input name="ctot" type="time" :value="$flight->ctot?->format('H:i')" input-group-class="pe-2">
+                                <x-slot:label>
+                                    <i class="fa fa-clock"></i> CTOT
+                                </x-slot:label>
+                                <x-slot:append>
                                     z
-                                @endslot
-                            </x-form-input>
-                            <x-form-input name="eta" :bind="false" value="{{ $flight->eta?->format('H:i') }}" type="time" :label="'<i class=\'fa fa-clock\'></i> ' . __('ETA')">
-                                @slot('append')
+                                </x-slot:append>
+                            </x-forms.input>
+                            <x-forms.input name="eta" type="time" :value="$flight->eta?->format('H:i')">
+                                <x-slot:label>
+                                    <i class="fa fa-clock"></i> ETA
+                                </x-slot:label>
+                                <x-slot:append>
                                     z
-                                @endslot
-                            </x-form-input>
-                        </x-form-group>
+                                </x-slot:append>
+                            </x-forms.input>
+                        </x-forms.form-group>
 
-                        <x-form-select name="dep" :label="__('Departure airport')" :options="$airports"
-                            :placeholder="__('Choose...')" required />
+                        <div class="row">
+                            <div class="col-md-6">
+                                <x-forms.airport-select name="dep" :label="__('Departure airport')" :placeholder="__('Search by name or code...')" required
+                                    :value="$flight->dep" />
+                            </div>
+                            <div class="col-md-6">
+                                <x-forms.airport-select name="arr" :label="__('Arrival airport')" :placeholder="__('Search by name or code...')" required
+                                    :value="$flight->arr" />
+                            </div>
+                        </div>
 
-                        <x-form-select name="arr" :label="__('Arrival airport')" :options="$airports"
-                            :placeholder="__('Choose...')" required />
-
-                        <x-form-group :label="__('PIC')">
+                        <x-forms.form-group name="pic" :label="__('PIC')">
                             {{ $booking->user ? $booking->user->pic : '-' }}
-                        </x-form-group>
+                        </x-forms.form-group>
 
-                        <x-form-textarea name="route" :label="__('Route')" />
+                        <x-forms.textarea name="route" :label="__('Route')" :value="$flight->route" />
 
                         @if ($booking->event->is_oceanic_event)
-                            <x-form-input name="oceanicTrack" :label="__('Track')" maxlength="2" />
+                            <x-forms.input name="oceanicTrack" :label="__('Track')" maxlength="2" :value="$flight->oceanicTrack" />
                         @endif
 
-                        <x-form-input name="oceanicFL"
-                            :label="$booking->event->is_oceanic_event ? __('Oceanic Entry Level') : __('Cruise FL')">
-                            @slot('prepend')
+                        <x-forms.input name="oceanicFL" :label="$booking->event->is_oceanic_event ? __('Oceanic Entry Level') : __('Cruise FL')" :value="$flight->oceanicFL">
+                            <x-slot:prepend>
                                 FL
-                            @endslot
-                        </x-form-input>
+                            </x-slot:prepend>
+                        </x-forms.input>
 
-                        <x-form-textarea name="notes" :label="__('Notes')" />
-                        @endbind
+                        <x-forms.textarea name="notes" :label="__('Notes')" :value="$flight->notes" />
 
-                        <x-form-group name="turnaroundCS" maxlength="7" inline>
-                            <x-form-input name="turnaroundCS" :label="__('Turnaround Callsign')"  />
-                            <small class="form-text text-muted">
-                                {{ __('When flight is part of a turnaround, put here the next/return callsign flight. Last of rotation must be left empty.') }}
-                            </small>
-                        </x-form-group>
+                        <x-forms.input name="turnaroundCS" :label="__('Turnaround callsign')" maxlength="7" :value="$booking->turnaroundCS"
+                            :help="__('When the flight is part of a turnaround, put the callsign of the next flight here. Leave it empty for the last flight of the rotation.')" />
 
                         @if ($booking->user_id)
-                            <x-form-textarea name="message" :label="__('Message')" />
+                            <x-forms.textarea name="message" :label="__('Message')" />
 
-                            <x-form-group>
-                                <x-form-checkbox name="notify_user" checked :label="__('Notify user?')" />
-                            </x-form-group>
+                            <x-forms.form-group>
+                                <x-forms.checkbox name="notify_user" :label="__('Notify user?')" />
+                            </x-forms.form-group>
                         @endif
 
-                        <x-form-submit>
+                        <x-forms.button type="submit">
                             <i class="fas fa-check"></i> {{ __('Update') }}
-                        </x-form-submit>
-                        @endbind
+                        </x-forms.button>
                     </x-form>
                 </div>
             </div>

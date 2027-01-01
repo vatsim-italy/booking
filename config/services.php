@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
 
     /*
@@ -29,7 +31,10 @@ return [
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
-    'vatita' => [
-        'token' => env('VATITA_API_TOKEN')    
-    ]
+
+    // JSON index of the lists with CIDs that may book early. Empty turns pre-access syncing off.
+    'preaccess' => [
+        'url' => env('PREACCESS_URL', 'https://cdn.vatita.net/Eventi/bookings_preaccess/index.json'),
+    ],
+
 ];

@@ -34,11 +34,11 @@ FROM node:24-alpine AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
-COPY webpack.mix.js ./
+COPY vite.config.js ./
 COPY resources/ resources/
-# PurgeCSS scans app/ (plugin default) and the pagination views (webpack.mix.js)
-COPY app/ app/
+# PurgeCSS scans the Laravel and Livewire pagination views (vite.config.js)
 COPY --from=vendor /app/vendor/laravel/framework/src/Illuminate/Pagination/resources/views/ vendor/laravel/framework/src/Illuminate/Pagination/resources/views/
+COPY --from=vendor /app/vendor/livewire/livewire/src/Features/SupportPagination/views/ vendor/livewire/livewire/src/Features/SupportPagination/views/
 RUN npm run build
 
 

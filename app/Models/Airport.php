@@ -2,17 +2,17 @@
 
 namespace App\Models;
 
-use App\Enums\AirportView;
-use Spatie\Activitylog\LogOptions;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- *
- *
  * @property int $id
  * @property string $icao
  * @property string $iata
@@ -31,39 +31,93 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property-read int|null $flights_arr_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Flight> $flightsDep
  * @property-read int|null $flights_dep_count
- * @property-read string $full_name
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AirportLink> $links
  * @property-read int|null $links_count
  * @method static \Database\Factories\AirportFactory factory($count = null, $state = [])
- * @method static Builder|Airport newModelQuery()
- * @method static Builder|Airport newQuery()
- * @method static Builder|Airport query()
- * @method static Builder|Airport whereCreatedAt($value)
- * @method static Builder|Airport whereIata($value)
- * @method static Builder|Airport whereIcao($value)
- * @method static Builder|Airport whereId($value)
- * @method static Builder|Airport whereLatitude($value)
- * @method static Builder|Airport whereLongitude($value)
- * @method static Builder|Airport whereName($value)
- * @method static Builder|Airport whereUpdatedAt($value)
+ * @method static Builder<static>|Airport newModelQuery()
+ * @method static Builder<static>|Airport newQuery()
+ * @method static Builder<static>|Airport query()
+ * @method static Builder<static>|Airport whereCreatedAt($value)
+ * @method static Builder<static>|Airport whereIata($value)
+ * @method static Builder<static>|Airport whereIcao($value)
+ * @method static Builder<static>|Airport whereId($value)
+ * @method static Builder<static>|Airport whereLatitude($value)
+ * @method static Builder<static>|Airport whereLongitude($value)
+ * @method static Builder<static>|Airport whereName($value)
+ * @method static Builder<static>|Airport whereUpdatedAt($value)
  * @mixin \Eloquent
  */
+#[\Illuminate\Database\Eloquent\Attributes\Unguarded]
+#[\Illuminate\Database\Eloquent\Attributes\RouteKey('icao')]
 class Airport extends Model
 {
     use HasFactory;
     use LogsActivity;
 
-    protected $guarded = [];
+    public const string PLACEHOLDER_ICAO = 'ZZZZ';
+
+    public const string CACHE_KEY_DROPDOWN = 'airports.dropdown.v2';
 
     /**
      * The "booted" method of the model.
      *
      * @return void
      */
+    #[\Override]
     protected static function booted()
     {
-        static::addGlobalScope('order', function (Builder $builder) {
+        static::addGlobalScope('order', function (Builder $builder): void {
             $builder->orderBy('icao');
+        });
+
+        static::saved(fn () => Cache::forget(self::CACHE_KEY_DROPDOWN));
+        static::deleted(fn () => Cache::forget(self::CACHE_KEY_DROPDOWN));
+    }
+
+    /**
+     * Get airports formatted for dropdown selects, cached for performance.
+     *
+     * @return Collection<int|string, string>
+     */
+    public static function forDropdown(): Collection
+    {
+        return collect(Cache::remember(self::CACHE_KEY_DROPDOWN, now()->addHour(), fn (): array => static::all(['id', 'icao', 'iata', 'name'])
+            ->keyBy('id')
+            ->map(fn (self $airport): string => $airport->dropdownLabel())
+            ->all()));
+    }
+
+    /**
+     * ZZZZ marks an airport that the pilot of a request slot still has to pick.
+     */
+    public function isPlaceholder(): bool
+    {
+        return $this->icao === self::PLACEHOLDER_ICAO;
+    }
+
+    /**
+     * Format the airport as a single dropdown label.
+     */
+    public function dropdownLabel(): string
+    {
+        return sprintf('%s | %s | %s', $this->icao, $this->name, $this->iata);
+    }
+
+    /**
+     * Scope a query to airports matching the term on icao, iata or name.
+     *
+     * @param  Builder<Airport>  $query
+     * @return Builder<Airport>
+     */
+    #[\Illuminate\Database\Eloquent\Attributes\Scope]
+    protected function search(Builder $query, string $term): Builder
+    {
+        $like = sprintf('%%%s%%', mb_strtolower($term));
+
+        return $query->where(function (Builder $query) use ($like): void {
+            $query->whereRaw('LOWER(icao) LIKE ?', [$like])
+                ->orWhereRaw('LOWER(iata) LIKE ?', [$like])
+                ->orWhereRaw('LOWER(name) LIKE ?', [$like]);
         });
     }
 
@@ -97,34 +151,17 @@ class Airport extends Model
         return $this->hasMany(AirportLink::class);
     }
 
-    public function setIcaoAttribute($value): void
+    protected function icao(): Attribute
     {
-        $this->attributes['icao'] = strtoupper($value);
+        return Attribute::make(
+            set: fn (mixed $value): string => strtoupper((string) $value),
+        );
     }
 
-    public function setIataAttribute($value): void
+    protected function iata(): Attribute
     {
-        $this->attributes['iata'] = strtoupper($value);
-    }
-
-    public function getFullNameAttribute(): string
-    {
-        if (!$this->id) {
-            return '-';
-        }
-        if (auth()->check() && auth()->user()->airport_view !== AirportView::NAME->value) {
-            switch (auth()->user()->airport_view) {
-                case AirportView::ICAO->value:
-                    return '<abbr title="' . $this->name . ' | [' . $this->iata . ']">' . $this->icao . '</abbr>';
-                case AirportView::IATA->value:
-                    return '<abbr title="' . $this->name . ' | [' . $this->icao . ']">' . $this->iata . '</abbr>';
-            }
-        }
-        return '<abbr title="' . $this->icao . ' | [' . $this->iata . ']">' . $this->name . '</abbr>';
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'icao';
+        return Attribute::make(
+            set: fn (mixed $value): string => strtoupper((string) $value),
+        );
     }
 }

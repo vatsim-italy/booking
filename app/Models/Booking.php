@@ -3,30 +3,32 @@
 namespace App\Models;
 
 use App\Enums\BookingStatus;
-use Illuminate\Support\Str;
-use Illuminate\Support\Collection;
-use Spatie\Activitylog\LogOptions;
-use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Enums\EventType;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- *
- *
  * @property int $id
  * @property string|null $uuid
  * @property int $event_id
- * @property string|null $turnaroundCS
- * @property boolean $is_request_slot
  * @property BookingStatus $status
- * @property bool $is_editable
+ * @property bool $is_actype_editable
+ * @property bool $is_callsign_editable
+ * @property bool $is_request_slot
+ * @property int|null $aircraft_type_group_id
  * @property int|null $user_id
  * @property string|null $callsign
  * @property string|null $acType
  * @property string|null $selcal
+ * @property string|null $turnaroundCS
  * @property \Illuminate\Support\Carbon|null $final_information_email_sent_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -34,6 +36,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property-read int|null $activities_count
  * @property-read \App\Models\Airport|null $airportArr
  * @property-read \App\Models\Airport|null $airportDep
+ * @property-read \App\Models\AircraftTypeGroup|null $aircraftTypeGroup
  * @property-read \App\Models\Event $event
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Flight> $flights
  * @property-read int|null $flights_count
@@ -44,47 +47,46 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property-write mixed $actype
  * @property-read \App\Models\User|null $user
  * @method static \Database\Factories\BookingFactory factory($count = null, $state = [])
- * @method static \Illuminate\Database\Eloquent\Builder|Booking newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|Booking newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|Booking query()
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereAcType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereCallsign($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereEventId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereFinalInformationEmailSentAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereIsEditable($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereSelcal($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Booking whereUuid($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking booked()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking unassigned()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking reserved()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereAcType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereCallsign($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereEventId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereFinalInformationEmailSentAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereIsActypeEditable($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereIsCallsignEditable($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereSelcal($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereUserId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Booking whereUuid($value)
  * @mixin \Eloquent
  */
+#[\Illuminate\Database\Eloquent\Attributes\Guarded([
+    'id', 'uuid', 'status', 'selcal',
+])]
+#[\Illuminate\Database\Eloquent\Attributes\RouteKey('uuid')]
 class Booking extends Model
 {
     use HasFactory;
     use LogsActivity;
 
-    protected $guarded = [
-        'id', 'uuid', 'status', 'selcal',
-    ];
-
-    protected $casts = [
-        'status' => BookingStatus::class,
-        'is_editable' => 'boolean',
-        'has_already_received_final_information_email' => 'boolean',
-        'final_information_email_sent_at' => 'datetime',
-        'is_request_slot' => 'boolean',
-    ];
+    public const RESERVATION_TIMEOUT_MINUTES = 10;
 
     /**
      *  Setup model event hooks
      */
-    public static function boot(): void
+    #[\Override]
+    protected static function boot(): void
     {
         parent::boot();
-        self::creating(function ($model) {
+        self::creating(function ($model): void {
             $model->uuid = (string)Str::uuid();
         });
     }
@@ -94,54 +96,104 @@ class Booking extends Model
         return LogOptions::defaults()->logOnlyDirty();
     }
 
-    public function getRouteKeyName(): string
+    /**
+     * @param  Builder<static>  $query
+     */
+    protected function scopeBooked(Builder $query): void
     {
-        return 'uuid';
+        $query->where('status', BookingStatus::BOOKED);
     }
 
-    public function getFormattedCallsignAttribute(): string
+    /**
+     * @param  Builder<static>  $query
+     */
+    protected function scopeUnassigned(Builder $query): void
     {
-        return $this->callsign ?: '-';
+        $query->where('status', BookingStatus::UNASSIGNED);
     }
 
-    public function getFormattedActypeAttribute(): string
+    /**
+     * @param  Builder<static>  $query
+     */
+    protected function scopeReserved(Builder $query): void
     {
-        return $this->acType ?: '-';
+        $query->where('status', BookingStatus::RESERVED);
     }
 
-    public function getFormattedSelcalAttribute(): string
+    #[\Override]
+    public function resolveRouteBinding($value, $field = null): ?Model
     {
-        return $this->selcal ?: '-';
+        if (! Str::isUuid($value)) {
+            return null;
+        }
+
+        return parent::resolveRouteBinding($value, $field);
     }
 
-    public function getHasReceivedFinalInformationEmailAttribute(): bool
+    protected function formattedCallsign(): Attribute
     {
-        return !empty($this->final_information_email_sent_at);
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => $attributes['callsign'] ?? '-',
+        );
     }
 
-    public function setCallsignAttribute($value): void
+    protected function formattedActype(): Attribute
     {
-        $this->attributes['callsign'] = !empty($value) ? strtoupper($value) : null;
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => $attributes['acType'] ?? '-',
+        );
     }
 
-    public function setActypeAttribute($value): void
+    protected function formattedSelcal(): Attribute
     {
-        $this->attributes['acType'] = !empty($value) ? strtoupper($value) : null;
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => $attributes['selcal'] ?? '-',
+        );
     }
 
-    public function setSelcalAttribute($value): void
+    protected function hasReceivedFinalInformationEmail(): Attribute
     {
-        $this->attributes['selcal'] = !empty($value) ? strtoupper($value) : null;
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): bool => ! empty($attributes['final_information_email_sent_at']),
+        );
     }
 
-    public function airportDep(): HasOne
+    protected function callsign(): Attribute
     {
-        return $this->hasOne(Airport::class, 'id', 'dep');
+        return Attribute::make(
+            set: fn (mixed $value): ?string => empty($value) ? null : strtoupper((string) $value),
+        );
     }
 
-    public function airportArr(): HasOne
+    protected function acType(): Attribute
     {
-        return $this->hasOne(Airport::class, 'id', 'arr');
+        return Attribute::make(
+            set: fn (mixed $value): ?string => empty($value) ? null : strtoupper((string) $value),
+        );
+    }
+
+    protected function turnaroundCS(): Attribute
+    {
+        return Attribute::make(
+            set: fn (mixed $value): ?string => empty($value) ? null : strtoupper((string) $value),
+        );
+    }
+
+    protected function selcal(): Attribute
+    {
+        return Attribute::make(
+            set: fn (mixed $value): ?string => empty($value) ? null : strtoupper((string) $value),
+        );
+    }
+
+    public function airportDep(): BelongsTo
+    {
+        return $this->belongsTo(Airport::class, 'dep');
+    }
+
+    public function airportArr(): BelongsTo
+    {
+        return $this->belongsTo(Airport::class, 'arr');
     }
 
     public function event(): BelongsTo
@@ -159,22 +211,74 @@ class Booking extends Model
         return $this->hasMany(Flight::class)->orderBy('order_by');
     }
 
-    public function airportCtot($orderBy, $withAbbr = true): string
+    /** @return BelongsTo<AircraftTypeGroup, $this> */
+    public function aircraftTypeGroup(): BelongsTo
+    {
+        return $this->belongsTo(AircraftTypeGroup::class);
+    }
+
+    /**
+     * The pilot picks the aircraft: freely, or from the aircraft type group of this booking.
+     */
+    public function allowsAircraftChoice(): bool
+    {
+        return $this->is_actype_editable || $this->aircraft_type_group_id !== null;
+    }
+
+    /**
+     * A request slot, of which the pilot still fills in the callsign, aircraft and open airports.
+     */
+    public function awaitsPilotDetails(): bool
+    {
+        return $this->is_request_slot
+            && $this->status === BookingStatus::RESERVED
+            && $this->event->event_type_id !== EventType::MULTIFLIGHTS->value;
+    }
+
+    /**
+     * This booking, followed by every next flight of the same aircraft.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function fullRotation(): Collection
+    {
+        /** @var Collection<int, Booking> $rotation */
+        $rotation = collect();
+        $current = $this;
+
+        // A rotation may point back to an earlier flight
+        while ($current && $rotation->doesntContain('id', $current->id)) {
+            $rotation->push($current);
+
+            $current = $current->turnaroundCS
+                ? self::query()
+                    ->with(['flights.airportDep', 'flights.airportArr'])
+                    ->where('event_id', $current->event_id)
+                    ->where('callsign', $current->turnaroundCS)
+                    ->first()
+                : null;
+        }
+
+        return $rotation;
+    }
+
+    public function airportCtot(int $orderBy): string
     {
         if ($flight = $this->flights->where('order_by', $orderBy)->first()) {
-            if ($withAbbr) {
-                return "<abbr title='{$flight->airportDep->name} | [{$flight->airportDep->iata}]'>{$flight->airportDep->icao}</abbr> - <abbr title='{$flight->airportArr->name} | [{$flight->airportArr->iata}]'>{$flight->airportArr->icao}</abbr> {$flight->formattedCtot}";
-            }
-            return "{$flight->airportDep->icao} - {$flight->airportArr->icao} {$flight->formattedCtot}";
+            return sprintf('%s - %s %s', $flight->airportDep->icao, $flight->airportArr->icao, $flight->formatted_ctot);
         }
+
         return '-';
     }
 
     public function uniqueAirports(): Collection
     {
         $airports = collect();
-        $this->flights()->each(function ($flight) use ($airports) {
-            /* @var Flight $flight */
+
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Flight> $flights */
+        $flights = $this->flights()->get();
+
+        $flights->each(function (Flight $flight) use ($airports): void {
             $airports->push($flight->airportDep);
             $airports->push($flight->airportArr);
         });
@@ -182,76 +286,15 @@ class Booking extends Model
         return $airports->unique();
     }
 
-    public function aircraftTypeGroup()
+    #[\Override]
+    protected function casts(): array
     {
-        return $this->belongsTo(AircraftTypeGroup::class);
-    }
-
-    public function getTurnaroundInfo() {
-        return $this->hasOne(Booking::class, 'callsign', 'turnaroundCS')
-            ->where('event_id', $this->event_id);
-    }
-
-    public function statusBadgeClassForUser(int $currentUserId): string
-    {
-        if ($this->status === BookingStatus::UNASSIGNED) {
-            return 'badge bg-success'; // Free
-        }
-
-        // Someone else booked it
-        if ($this->user_id !== $currentUserId) {
-            return 'badge bg-warning'; // Grey
-        }
-
-        // Reserved/Booked by current user
-        return match($this->status) {
-            BookingStatus::RESERVED => 'badge bg-success',
-            BookingStatus::BOOKED => 'badge bg-success',
-            default => 'badge bg-secondary',
-        };
-    }
-
-    public function statusTextForUser(int $currentUserId): string
-    {
-        if ($this->status === BookingStatus::UNASSIGNED) {
-            return 'Free';
-        }
-
-        if ($this->user_id !== $currentUserId) {
-            return 'Booked by someone else';
-        }
-
-        return match($this->status) {
-            BookingStatus::RESERVED => 'Reserved',
-            BookingStatus::BOOKED => 'Confirmed',
-            default => 'Unknown',
-        };
-    }
-
-    public function getFirstFlightAttribute()
-    {
-        return $this->flights()->with(['airportDep', 'airportArr'])->first();
-    }
-
-    public function getFullRotation(): \Illuminate\Support\Collection
-    {
-        $rotation = collect();
-        $visited = [];
-        $current = $this;
-
-        while ($current && !in_array($current->id, $visited, true)) {
-            $visited[] = $current->id;
-            $rotation->push($current);
-
-            if (!$current->turnaroundCS) {
-                break;
-            }
-
-            $current = Booking::where('callsign', $current->turnaroundCS)
-                ->where('event_id', $current->event_id)
-                ->first();
-        }
-
-        return $rotation;
+        return [
+            'status' => BookingStatus::class,
+            'is_actype_editable' => 'boolean',
+            'is_callsign_editable' => 'boolean',
+            'is_request_slot' => 'boolean',
+            'final_information_email_sent_at' => 'datetime',
+        ];
     }
 }
