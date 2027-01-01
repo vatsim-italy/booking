@@ -19,9 +19,10 @@ class VatsimProvider extends GenericProvider
             'redirectUri'             => route('login'),
             'urlAuthorize'            => config('oauth.base') . '/oauth/authorize',
             'urlAccessToken'          => config('oauth.base') . '/oauth/token',
-            'urlResourceOwnerDetails' => config('oauth.base') . '/api/user',
+            'urlResourceOwnerDetails' => config('oauth.base') . config('oauth.userinfo_path'),
             'scopes'                  => config('oauth.scopes'),
-            'scopeSeparator'          => ' '
+            'scopeSeparator'          => ' ',
+            'timeout'                 => 5,
         ]);
     }
 

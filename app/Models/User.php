@@ -21,6 +21,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property AirportView $airport_view
  * @property bool $use_monospace_font
  * @property string|null $remember_token
+ * @property string|null $access_token
+ * @property string|null $refresh_token
+ * @property int|null $token_expires
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \Spatie\Activitylog\Models\Activity> $activities
@@ -50,9 +53,15 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[\Illuminate\Database\Eloquent\Attributes\Guarded([
     'isAdmin',
     'is_preaccess',
+    'access_token',
+    'refresh_token',
+    'token_expires',
 ])]
 #[\Illuminate\Database\Eloquent\Attributes\Hidden([
     'remember_token',
+    'access_token',
+    'refresh_token',
+    'token_expires',
 ])]
 #[\Illuminate\Database\Eloquent\Attributes\WithoutIncrementing]
 class User extends Authenticatable
@@ -105,6 +114,9 @@ class User extends Authenticatable
             'is_preaccess' => 'boolean',
             'use_monospace_font' => 'boolean',
             'airport_view' => AirportView::class,
+            'access_token' => 'encrypted',
+            'refresh_token' => 'encrypted',
+            'token_expires' => 'integer',
         ];
     }
 }

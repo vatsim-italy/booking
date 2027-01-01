@@ -21,15 +21,10 @@ function fakeProviderFor(User $user): VatsimProvider
     ]);
 
     $resourceOwner = new GenericResourceOwner([
-        'data' => [
-            'cid' => $user->id,
-            'personal' => [
-                'name_first' => $user->name_first,
-                'name_last' => $user->name_last,
-                'email' => $user->email,
-            ],
-        ],
-    ], 'data');
+        'vatsim_cid' => $user->id,
+        'name' => $user->name_first . ' ' . $user->name_last,
+        'email' => $user->email,
+    ], 'vatsim_cid');
 
     /** @var VatsimProvider&\Mockery\MockInterface $provider */
     $provider = Mockery::mock(VatsimProvider::class);
