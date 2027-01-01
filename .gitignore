@@ -3,6 +3,9 @@
 .env.php
 .env
 
+.env.back
+.env.prod
+
 /node_modules
 /public/build
 /public/hot
@@ -23,7 +26,7 @@ _ide_helper*\.php
 \.phpstorm\.meta\.php
 
 .phpunit.result.cache
-.phpunit.cache/test-results
+.phpunit.cache/
 
 .phpstan.neon
 
