@@ -8,7 +8,7 @@
 
 <div class="mb-4">
     <div class="section-header">
-        <i class="fas fa-link" aria-hidden="true"></i>
+        <i class="fas fa-link text-primary me-2" aria-hidden="true"></i>
         <h6>{{ __('Airport Resources') }}</h6>
     </div>
 

@@ -11,6 +11,10 @@ document.querySelectorAll('select[data-airport-select]').forEach((el) => {
         searchField: 'label',
         maxOptions: 50,
         hidePlaceholder: true,
+        // The focused control is a line taller: shrink it now, not under the next click
+        onItemAdd() {
+            this.blur();
+        },
         load(query, callback) {
             const url = `${el.dataset.searchUrl}?q=${encodeURIComponent(query)}`;
 
