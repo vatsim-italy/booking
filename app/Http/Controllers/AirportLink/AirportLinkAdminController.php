@@ -2,21 +2,19 @@
 
 namespace App\Http\Controllers\AirportLink;
 
-use App\Models\Airport;
 use Illuminate\View\View;
 use App\Models\AirportLink;
 use App\Models\AirportLinkType;
-use App\Policies\AirportLinkPolicy;
 use Illuminate\Http\RedirectResponse;
-use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\AirportLink\Admin\StoreAirportLink;
 use App\Http\Requests\AirportLink\Admin\UpdateAirportLink;
 
-class AirportLinkAdminController extends AdminController
+class AirportLinkAdminController extends Controller
 {
     public function __construct()
     {
-        $this->authorizeResource(AirportLinkPolicy::class, 'airportLink');
+        $this->authorizeResource(AirportLink::class, 'airportLink');
     }
 
     public function index(): View
@@ -24,19 +22,14 @@ class AirportLinkAdminController extends AdminController
         $airportLinks = AirportLink::orderBy('airport_id', 'asc')
             ->with(['airport', 'type'])
             ->paginate();
-        return view('airportLink.admin.overview', compact('airportLinks'));
+        return view('airportLink.admin.overview', ['airportLinks' => $airportLinks]);
     }
 
     public function create(): View
     {
         $airportLink = new AirportLink();
-        $airportLinkTypes = AirportLinkType::all(['id', 'name'])->pluck('name', 'id');
-        $airports = Airport::all(['id', 'icao', 'iata', 'name'])->keyBy('id')
-            ->map(function ($airport) {
-                /** @var Airport $airport */
-                return "$airport->icao | $airport->name | $airport->iata";
-            });
-        return view('airportLink.admin.form', compact('airportLink', 'airportLinkTypes', 'airports'));
+        $airportLinkTypes = AirportLinkType::forDropdown();
+        return view('airportLink.admin.form', ['airportLink' => $airportLink, 'airportLinkTypes' => $airportLinkTypes]);
     }
 
     public function store(StoreAirportLink $request): RedirectResponse
@@ -45,16 +38,16 @@ class AirportLinkAdminController extends AdminController
         flashMessage(
             'success',
             __('Done'),
-            __(':Type item has been added for :airport', ['Type' => $airportLink->type->name, 'airport' => "{$airportLink->airport->name} [{$airportLink->airport->icao} | {$airportLink->airport->iata}]"])
+            __(':Type item has been added for :airport', ['Type' => $airportLink->type->name, 'airport' => sprintf('%s [%s | %s]', $airportLink->airport->name, $airportLink->airport->icao, $airportLink->airport->iata)])
         );
         return to_route('admin.airports.index');
     }
 
     public function edit(AirportLink $airportLink): View
     {
-        $airportLinkTypes = AirportLinkType::all(['id', 'name'])->pluck('name', 'id');
+        $airportLinkTypes = AirportLinkType::forDropdown();
 
-        return view('airportLink.admin.form', compact('airportLink', 'airportLinkTypes'));
+        return view('airportLink.admin.form', ['airportLink' => $airportLink, 'airportLinkTypes' => $airportLinkTypes]);
     }
 
     public function update(UpdateAirportLink $request, AirportLink $airportLink): RedirectResponse

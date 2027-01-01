@@ -3,32 +3,23 @@
 namespace App\Models;
 
 use App\Enums\AirportView;
-use Spatie\Activitylog\LogOptions;
-use Illuminate\Notifications\Notifiable;
-use App\Http\Controllers\OAuthController;
-use League\OAuth2\Client\Token\AccessToken;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- *
- *
  * @property int $id
  * @property string $name_first
  * @property string $name_last
  * @property string $email
  * @property bool $isAdmin
- * @property bool $is_preaccess
  * @property AirportView $airport_view
  * @property bool $use_monospace_font
- * @property bool $is_active_atc
- * @property bool $is_visiting_atc
  * @property string|null $remember_token
- * @property string|null $access_token
- * @property string|null $refresh_token
- * @property int|null $token_expires
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \Spatie\Activitylog\Models\Activity> $activities
@@ -37,106 +28,80 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property-read int|null $bookings_count
  * @property-read string $full_name
  * @property-read string $pic
- * @property-read \League\OAuth2\Client\Token\AccessToken|null $token
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
  * @method static \Database\Factories\UserFactory factory($count = null, $state = [])
- * @method static \Illuminate\Database\Eloquent\Builder|User newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|User newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|User query()
- * @method static \Illuminate\Database\Eloquent\Builder|User whereAccessToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereAirportView($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereEmail($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereIsAdmin($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereNameFirst($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereNameLast($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereRefreshToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereRememberToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereTokenExpires($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|User whereUseMonospaceFont($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereAirportView($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereEmail($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereIsAdmin($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereNameFirst($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereNameLast($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereRememberToken($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereUseMonospaceFont($value)
  * @mixin \Eloquent
  */
+#[\Illuminate\Database\Eloquent\Attributes\Guarded([
+    'isAdmin'
+])]
+#[\Illuminate\Database\Eloquent\Attributes\Hidden([
+    'remember_token',
+])]
+#[\Illuminate\Database\Eloquent\Attributes\WithoutIncrementing]
 class User extends Authenticatable
 {
     use HasFactory;
     use LogsActivity;
     use Notifiable;
 
-    protected $guarded = [
-        'isAdmin'
-    ];
-    /**
-     * The attributes that should be hidden for arrays.
-     *
-     * @var array<int, string>
-     */
-    protected $hidden = [
-        'remember_token',
-    ];
-    /**
-     * The attributes that should be cast to native types.
-     *
-     * @var array<string, string>
-     */
-    protected $casts = [
-        'isAdmin' => 'boolean',
-        'use_monospace_font' => 'boolean',
-        'is_active_atc' => 'boolean',
-        'is_visiting_atc' => 'boolean',
-        'is_preaccess' => 'boolean',
-        'airport_view' => AirportView::class,
-    ];
-
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logOnlyDirty();
     }
 
+    /** @return HasMany<Booking, $this> */
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
     }
 
-    public function getFullNameAttribute(): string
+    protected function fullName(): Attribute
     {
-        return ucfirst($this->name_first) . ' ' . ucfirst($this->name_last);
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => ucfirst((string) ($attributes['name_first'] ?? '')) . ' ' . ucfirst((string) ($attributes['name_last'] ?? '')),
+        );
     }
 
-    public function getPicAttribute(): string
+    protected function pic(): Attribute
     {
-        if (!empty($this->full_name) && !empty($this->id)) {
-            return "{$this->full_name} | {$this->id}";
-        }
-        return '-';
+        return Attribute::make(
+            get: function (mixed $value, array $attributes): string {
+                if (! empty($this->full_name) && ! empty($attributes['id'])) {
+                    return sprintf('%s | %s', $this->full_name, $attributes['id']);
+                }
+
+                return '-';
+            },
+        );
     }
 
-    public function getTokenAttribute(): ?AccessToken
+    /**
+     * The attributes that should be cast to native types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
     {
-        if ($this->access_token === null) {
-            return null;
-        }
-
-        $token = new AccessToken([
-            'access_token' => $this->access_token,
-            'refresh_token' => $this->refresh_token,
-            'expires' => $this->token_expires,
-        ]);
-
-        if ($token->hasExpired()) {
-            $token = OAuthController::updateToken($token);
-        }
-
-        // Can't put it inside the "if token expired"; $this is null there
-        // but anyway Laravel will only update if any changes have been made.
-        $this->update([
-            'access_token' => ($token) ? $token->getToken() : null,
-            'refresh_token' => ($token) ? $token->getRefreshToken() : null,
-            'token_expires' => ($token) ? $token->getExpires() : null,
-        ]);
-
-        return $token;
+        return [
+            'isAdmin' => 'boolean',
+            'use_monospace_font' => 'boolean',
+            'airport_view' => AirportView::class,
+        ];
     }
 }

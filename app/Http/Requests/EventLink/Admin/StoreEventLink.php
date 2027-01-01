@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\EventLink\Admin;
 
 use App\Http\Requests\Request;
@@ -8,16 +10,14 @@ class StoreEventLink extends Request
 {
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
-    public function rules()
+    public function rules(): array
     {
         return [
-            'event_link_type_id' => 'required|exists:airport_link_types,id',
-            'event_id' => 'required|exists:events,id',
-            'name' => 'nullable|string',
-            'url' => 'required|url',
+            'event_link_type_id' => ['required', 'exists:airport_link_types,id'],
+            'event_id' => ['required', 'exists:events,id'],
+            'name' => ['nullable', 'string'],
+            'url' => ['required', 'url'],
         ];
     }
 
@@ -26,6 +26,7 @@ class StoreEventLink extends Request
      *
      * @return array
      */
+    #[\Override]
     public function attributes()
     {
         return [

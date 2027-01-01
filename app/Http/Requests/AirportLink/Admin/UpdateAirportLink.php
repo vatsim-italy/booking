@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\AirportLink\Admin;
 
 use App\Http\Requests\Request;
@@ -8,15 +10,13 @@ class UpdateAirportLink extends Request
 {
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
-    public function rules()
+    public function rules(): array
     {
         return [
-            'airportLinkType_id' => 'required|exists:airport_link_types,id',
-            'name' => 'nullable|string',
-            'url' => 'required|url',
+            'airportLinkType_id' => ['required', 'exists:airport_link_types,id'],
+            'name' => ['nullable', 'string'],
+            'url' => ['required', 'url'],
         ];
     }
 
@@ -25,6 +25,7 @@ class UpdateAirportLink extends Request
      *
      * @return array
      */
+    #[\Override]
     public function attributes()
     {
         return [

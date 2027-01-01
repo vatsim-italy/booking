@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Booking\Admin;
 
 use App\Http\Requests\Request;
@@ -8,27 +10,26 @@ class StoreBooking extends Request
 {
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
-    public function rules()
+    public function rules(): array
     {
         return [
-            'id' => 'exists:events,id|required',
-            'bulk' => 'required|boolean',
-            'is_editable' => 'required|boolean',
-            'callsign' => 'nullable|alpha_num|between:4,7',
-            'acType' => 'nullable|alpha_num|between:3,4',
-            'ctot' => 'sometimes|nullable',
-            'eta' => 'sometimes|nullable',
-            'route' => 'sometimes|nullable',
-            'dep' => 'nullable|exists:airports,id',
-            'arr' => 'nullable|exists:airports,id',
-            'start' => 'sometimes|date_format:H:i',
-            'end' => 'sometimes|date_format:H:i',
-            'separation' => 'sometimes|numeric|min:1',
-            'oceanicFL' => 'sometimes|nullable|integer:3',
-            'notes' => 'nullable',
+            'id' => ['exists:events,id', 'required'],
+            'bulk' => ['required', 'boolean'],
+            'is_callsign_editable' => ['required', 'boolean'],
+            'is_actype_editable' => ['required', 'boolean'],
+            'callsign' => ['nullable', 'alpha_num', 'between:4,7'],
+            'acType' => ['nullable', 'alpha_num', 'between:3,4'],
+            'ctot' => ['sometimes', 'nullable', 'date_format:H:i'],
+            'eta' => ['sometimes', 'nullable', 'date_format:H:i'],
+            'route' => ['sometimes', 'nullable'],
+            'dep' => ['nullable', 'exists:airports,id'],
+            'arr' => ['nullable', 'exists:airports,id'],
+            'start' => ['sometimes', 'date_format:H:i'],
+            'end' => ['sometimes', 'date_format:H:i'],
+            'separation' => ['sometimes', 'numeric', 'min:1'],
+            'oceanicFL' => ['sometimes', 'nullable', 'integer:3'],
+            'notes' => ['nullable'],
         ];
     }
 
@@ -37,12 +38,14 @@ class StoreBooking extends Request
      *
      * @return array
      */
+    #[\Override]
     public function attributes()
     {
         return [
             'id' => __('Event id'),
             'bulk' => __('Bulk'),
-            'is_editable' => __('Editable?'),
+            'is_callsign_editable' => __('Callsign editable?'),
+            'is_actype_editable' => __('Aircraft code editable?'),
             'callsign' => __('Callsign'),
             'acType' => __('Aircraft code'),
             'ctot' => __('CTOT'),

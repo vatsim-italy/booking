@@ -2,16 +2,14 @@
 
 namespace App\Models;
 
-use Spatie\Activitylog\LogOptions;
-use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- *
- *
  * @property int $id
  * @property int $booking_id
  * @property int $order_by
@@ -36,91 +34,82 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property-read string $formatted_oceanicfl
  * @property-write mixed $oceanictrack
  * @method static \Database\Factories\FlightFactory factory($count = null, $state = [])
- * @method static \Illuminate\Database\Eloquent\Builder|Flight newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|Flight newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|Flight query()
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereArr($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereBookingId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereCtot($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereDep($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereEta($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereNotes($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereOceanicFL($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereOceanicTrack($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereOrderBy($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereRoute($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Flight whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereArr($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereBookingId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereCtot($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereDep($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereEta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereNotes($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereOceanicFL($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereOceanicTrack($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereOrderBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereRoute($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Flight whereUpdatedAt($value)
  * @mixin \Eloquent
  */
+#[\Illuminate\Database\Eloquent\Attributes\Guarded(['id'])]
+#[\Illuminate\Database\Eloquent\Attributes\Touches(['booking'])]
 class Flight extends Model
 {
     use HasFactory;
     use LogsActivity;
-
-    protected $guarded = ['id'];
-
-    /**
-     * The attributes that should be cast to native types.
-     *
-     * @var array<string, string>
-     */
-    protected $casts = [
-        'ctot' => 'datetime',
-        'eta' => 'datetime',
-    ];
-
-    /**
-     * The relationships that should be touched on save.
-     *
-     * @var array
-     */
-    protected $touches = ['booking'];
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logOnlyDirty();
     }
 
-    public function getFormattedCtotAttribute(): string
+    protected function formattedCtot(): Attribute
     {
-        if (!empty($this->ctot)) {
-            return $this->ctot->format('Hi') . 'z';
-        }
-        return '-';
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => empty($attributes['ctot'])
+                ? '-'
+                : $this->ctot->format('Hi') . 'z',
+        );
     }
 
-    public function getFormattedEtaAttribute(): string
+    protected function formattedEta(): Attribute
     {
-        if (!empty($this->eta)) {
-            return $this->eta->format('Hi') . 'z';
-        }
-        return '-';
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => empty($attributes['eta'])
+                ? '-'
+                : $this->eta->format('Hi') . 'z',
+        );
     }
 
-    public function getFormattedOceanicflAttribute(): string
+    protected function formattedOceanicfl(): Attribute
     {
-        if ($this->oceanicFL) {
-            return 'FL' . $this->oceanicFL;
-        }
-
-        return '-';
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => empty($attributes['oceanicFL'])
+                ? '-'
+                : 'FL' . $attributes['oceanicFL'],
+        );
     }
 
-    public function getFormattedNotesAttribute(): string
+    protected function formattedNotes(): Attribute
     {
-        return $this->notes ?: '-';
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes): string => $attributes['notes'] ?? '-',
+        );
     }
 
-    public function setRouteAttribute($value): void
+    protected function route(): Attribute
     {
-        $this->attributes['route'] = !empty($value) ? strtoupper($value) : null;
+        return Attribute::make(
+            set: fn (mixed $value): ?string => empty($value) ? null : strtoupper((string) $value),
+        );
     }
 
-    public function setOceanictrackAttribute($value): void
+    protected function oceanicTrack(): Attribute
     {
-        $this->attributes['oceanicTrack'] = !empty($value) ? strtoupper($value) : null;
+        return Attribute::make(
+            set: fn (mixed $value): ?string => empty($value) ? null : strtoupper((string) $value),
+        );
     }
 
     public function booking(): BelongsTo
@@ -128,13 +117,27 @@ class Flight extends Model
         return $this->belongsTo(Booking::class);
     }
 
-    public function airportDep(): HasOne
+    public function airportDep(): BelongsTo
     {
-        return $this->hasOne(Airport::class, 'id', 'dep')->withDefault();
+        return $this->belongsTo(Airport::class, 'dep')->withDefault();
     }
 
-    public function airportArr(): HasOne
+    public function airportArr(): BelongsTo
     {
-        return $this->hasOne(Airport::class, 'id', 'arr')->withDefault();
+        return $this->belongsTo(Airport::class, 'arr')->withDefault();
+    }
+
+    /**
+     * The attributes that should be cast to native types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'ctot' => 'datetime',
+            'eta' => 'datetime',
+        ];
     }
 }

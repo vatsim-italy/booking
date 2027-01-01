@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Gate;
@@ -10,9 +12,8 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
     /**
      * Bootstrap any application services.
-     *
-     * @return void
      */
+    #[\Override]
     public function boot(): void
     {
         parent::boot();
@@ -31,10 +32,9 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      *
      * @return void
      */
+    #[\Override]
     protected function gate()
     {
-        Gate::define('viewHorizon', function ($user) {
-            return $user->isAdmin;
-        });
+        Gate::define('viewHorizon', fn ($user) => $user->isAdmin);
     }
 }

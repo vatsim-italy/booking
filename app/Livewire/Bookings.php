@@ -3,21 +3,32 @@
 namespace App\Livewire;
 
 use App\Models\Event;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 use App\Enums\BookingStatus;
 
+/**
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Booking[] $bookings
+ */
 class Bookings extends Component
 {
     public Event $event;
+
     public int $refreshInSeconds = 0;
-    public $bookings;
+
     public ?string $filter = null;
+
     public int $total = 0;
+
     public int $booked = 0;
 
-    public function filter($filter): void
+    public function setFilter($filter): void
     {
-        $this->filter = strtolower($filter);
+        $this->filter = strtolower((string) $filter);
+
+        unset($this->bookings);
     }
 
     public function mount(): void
@@ -28,30 +39,9 @@ class Bookings extends Component
         }
     }
 
-    public function render()
+    public function render(): \Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View
     {
-        $filter = $this->filter;
-        // @TODO Check should actually be in a policy
-        if ($this->event->is_online || auth()->check() && auth()->user()->isAdmin) {
-            $this->bookings = $this->event->bookings()
-            ->with([
-                'event',
-                'user',
-                'flights',
-                'flights.airportDep',
-                'flights.airportArr',
-            ])
-            ->get()
-            ->sortBy(function($booking) {
-                return $booking->flights->map(function($f) {
-                    if ($f->airportDep->icao === 'LIRN') return $f->ctot;
-                    if ($f->airportArr->icao === 'LIRN') return $f->eta;
-                    return $f->ctot;
-                })->min();
-            });
-        } else {
-            abort_unless(auth()->check() && auth()->user()->isAdmin, 404);
-        }
+        abort_unless(auth()->user()?->isAdmin || $this->event->is_online, 404);
 
         $this->booked = $this->bookings->where('status', BookingStatus::BOOKED)->count();
 
@@ -61,10 +51,43 @@ class Bookings extends Component
         return view('livewire.bookings', [
             'event' => $this->event,
             'refreshInSeconds' => $this->refreshInSeconds,
-            'bookings' => $this->bookings,
             'filter' => $this->filter,
             'total' => $this->total,
             'booked' => $this->booked,
         ]);
+    }
+
+    #[Computed]
+    public function bookings()
+    {
+        /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Booking> $bookings */
+        $bookings = $this->event->bookings()
+            ->with([
+                'event',
+                'user',
+                'flights.airportDep',
+                'flights.airportArr',
+            ])
+            ->withWhereHas('flights', function (Builder|HasMany $query): void {
+                match ($this->filter) {
+                    'departures' => $query->where('dep', $this->event->dep)->orderBy('ctot'),
+                    'arrivals' => $query->where('arr', $this->event->arr)->orderBy('eta'),
+                    default => $query->orderBy('eta')->orderBy('ctot'),
+                };
+            })
+            ->get();
+
+        return $bookings->sortBy(function (\App\Models\Booking $booking) {
+            switch ($this->filter) {
+                case 'departures':
+                    return $booking->flights->first()?->ctot?->timestamp;
+                case 'arrivals':
+                    return $booking->flights->first()?->eta?->timestamp;
+                default:
+                    $flight = $booking->flights->first();
+                    // Default needs to order by eta, if not filled in, by ctot
+                    return $flight?->eta?->timestamp ?: $flight?->ctot?->timestamp;
+            }
+        });
     }
 }

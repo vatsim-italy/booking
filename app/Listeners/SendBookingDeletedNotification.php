@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Listeners;
 
 use App\Events\BookingDeleted;
@@ -9,8 +11,6 @@ class SendBookingDeletedNotification implements ShouldQueue
 {
     /**
      * Create the event listener.
-     *
-     * @return void
      */
     public function __construct()
     {
@@ -19,12 +19,9 @@ class SendBookingDeletedNotification implements ShouldQueue
 
     /**
      * Handle the event.
-     *
-     * @param  BookingDeleted  $event
-     * @return void
      */
     public function handle(BookingDeleted $event): void
     {
-        $event->user->notify(new \App\Notifications\BookingDeleted($event->event));
+        $event->user->notify(new \App\Notifications\BookingDeleted($event->event, $event->callsigns));
     }
 }

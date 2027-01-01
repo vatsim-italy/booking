@@ -1,31 +1,56 @@
+// Lato (self-hosted; Bootswatch Flatly's default font)
+@import "@fontsource/lato/400.css";
+@import "@fontsource/lato/700.css";
+
 // Flatpickr
 @import "flatpickr/dist/flatpickr.min.css";
+
+// Tom Select (searchable dropdowns)
+@import "tom-select/dist/css/tom-select.bootstrap5.css";
 
 // Bootswatch Flatly variables
 @import 'bootswatch/dist/flatly/variables';
 
+// Bootstrap functions (needed for shade-color before full import)
+@import 'bootstrap/scss/functions';
+
 // Bootstrap color overrides
-$theme-colors: (primary: $envColorPrimary,
+$theme-colors: (
+    primary: $envColorPrimary,
     secondary: $envColorSecondary,
     success: $envColorSuccess,
+    info: $info,
     warning: $envColorWarning,
     danger: $envColorDanger,
+    light: $light,
+    dark: $dark,
 );
+
+// Restore breadcrumb background (removed by default in BS5)
+$breadcrumb-padding-y: .75rem;
+$breadcrumb-padding-x: 1rem;
+$breadcrumb-bg: $gray-200;
+$breadcrumb-border-radius: .25rem;
 
 $navbar-dark-color: white;
 $navbar-dark-hover-color: $envColorTertiary;
 $navbar-dark-active-color: $envColorTertiary;
 
 $link-color: $envColorSecondary;
-$link-hover-color: darken($envColorSecondary, 25%);
+$link-hover-color: shade-color($envColorSecondary, 25%);
 
 // Import boostrap
 @import 'bootstrap/scss/bootstrap';
 // Bootswatch Flatly
 @import 'bootswatch/dist/flatly/bootswatch';
 
-// UI enhancement layer (see design.md)
-@import 'ui';
+// Larger row checkboxes on touch screens, so a slot can be ticked without zooming.
+@media (pointer: coarse) {
+    .bookings-admin-table .form-check-input {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+}
 
 .navbar-brand {
     font-weight: 800;
@@ -35,28 +60,6 @@ $link-hover-color: darken($envColorSecondary, 25%);
 .navbar-laravel {
     background-color: $envColorPrimary;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-
-.navbar-laravel {
-    background-color: $envColorPrimary;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-
-    .nav-link.active {
-        color: $navbar-dark-active-color !important;
-
-        &::after {
-            content: "";
-            display: block;
-            height: 2px;
-            border-radius: 2px;
-            background-color: $envColorTertiary;
-        }
-    }
-
-    .dropdown-menu {
-        border: none;
-        box-shadow: 0 6px 18px rgba(44, 62, 80, 0.18);
-        border-radius: 0.4rem;
-    }
 }
 
 .event-title a {
@@ -73,4 +76,12 @@ $link-hover-color: darken($envColorSecondary, 25%);
         margin-bottom: 10px;
     }
 }
+
+h5 {
+    color: $cyan;
+    text-decoration: underline;
+}
+
+.inline-space > :not(template) {
+    margin-right: 1.25rem;
 }

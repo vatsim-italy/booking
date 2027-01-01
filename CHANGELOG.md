@@ -1,3 +1,273 @@
+## [6.2.2](https://github.com/daveroverts/bmac/compare/v6.2.1...v6.2.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **api:** return 404 for bookings of offline events ([0693bf4](https://github.com/daveroverts/bmac/commit/0693bf4f421046d8a3301e0135722e6a820efbae))
+* check that bookings have opened when reserving after login ([4a4f86d](https://github.com/daveroverts/bmac/commit/4a4f86d8b118c96160493b38ce0f1f2f5c6042c9))
+* do not delete airports that are used by an event ([03d1789](https://github.com/daveroverts/bmac/commit/03d1789c5d4cce4b229eb1ab6fc466246b83272a))
+* **import:** validate airports and FL, and import all rows or none ([3e291e6](https://github.com/daveroverts/bmac/commit/3e291e6854435828c7c31533bb20cd3821be4e07))
+
+## [6.2.1](https://github.com/daveroverts/bmac/compare/v6.2.0...v6.2.1) (2026-11-16)
+
+
+### Bug Fixes
+
+* **admin:** assign flight levels in a fixed booking order ([e90425c](https://github.com/daveroverts/bmac/commit/e90425ca11b3dc5b58be256345c78deca72dabfe))
+
+
+### Performance Improvements
+
+* **build:** tighten PurgeCSS safelist ([b96b4a3](https://github.com/daveroverts/bmac/commit/b96b4a3b6e418d25fc158c1b9becc17f8d009f8a))
+
+# [6.2.0](https://github.com/daveroverts/bmac/compare/v6.1.0...v6.2.0) (2026-11-03)
+
+
+### Bug Fixes
+
+* **admin:** correct event link edit breadcrumb label ([62111bd](https://github.com/daveroverts/bmac/commit/62111bd5394f5a0a88a49ae209e2b4b2b08e409e))
+* **admin:** keep user data out of test email queue payload ([c722b18](https://github.com/daveroverts/bmac/commit/c722b187f6848dd6026a6b1c3f88aeb44221fa40))
+
+
+### Features
+
+* **admin:** add bookings page with bulk actions ([e2e8bca](https://github.com/daveroverts/bmac/commit/e2e8bcaf39c777b9b1b6a3b2759ec7b3dc83525e)), closes [#914](https://github.com/daveroverts/bmac/issues/914)
+
+# [6.1.0](https://github.com/daveroverts/bmac/compare/v6.0.0...v6.1.0) (2026-11-01)
+
+
+### Bug Fixes
+
+* **booking:** place CTOT and ETA after midnight on the correct day ([f2ebe16](https://github.com/daveroverts/bmac/commit/f2ebe16f26318faacedaf327902da3d100b2cb29))
+
+
+### Features
+
+* **admin:** make events overview searchable and filterable ([51f0475](https://github.com/daveroverts/bmac/commit/51f04757153729770b0dd0384c0b0536eb681c3c))
+* **export:** add VATCAN slot export as CSV and JSON ([471baab](https://github.com/daveroverts/bmac/commit/471baabe00a1ffa398b5d3fe54ba3172eb28ac37)), closes [#1022](https://github.com/daveroverts/bmac/issues/1022)
+* **export:** remove vacc export option ([c3fa4d2](https://github.com/daveroverts/bmac/commit/c3fa4d26d21bcbd1d6c812f5822ffdff8936cb6f)), closes [#1023](https://github.com/daveroverts/bmac/issues/1023)
+
+# [6.0.0](https://github.com/daveroverts/bmac/compare/v5.4.0...v6.0.0) (2026-11-01)
+
+
+### Features
+
+* **deps:** upgrade to Laravel 13 ([b880aef](https://github.com/daveroverts/bmac/commit/b880aef3c7bd4d9b4c62e7cf5d4140310f51b392))
+* **npm:** add support for node 26, drop node 20 ([2bf7adb](https://github.com/daveroverts/bmac/commit/2bf7adb5c7b6b021517b28fbdabb33eb82f2c173))
+
+
+### BREAKING CHANGES
+
+* **npm:** Drop support for node 20
+
+# [5.4.0](https://github.com/daveroverts/bmac/compare/v5.3.1...v5.4.0) (2026-10-31)
+
+
+### Bug Fixes
+
+* **booking:** block manual slot creation for Multi flights events ([bad46dd](https://github.com/daveroverts/bmac/commit/bad46dd238f1de8642168bca6c3e081e0af438bd))
+* **booking:** prefill arrival airport on admin create form ([c156879](https://github.com/daveroverts/bmac/commit/c156879975a63aa134a3a24ed323a9edb4d89cbf))
+* **import:** scope route assign to the selected event ([668b8d7](https://github.com/daveroverts/bmac/commit/668b8d783f6316b53848d6b12dac8f77d8be0e71))
+* **mail:** show correct old values in booking changed email ([1bcd684](https://github.com/daveroverts/bmac/commit/1bcd6848eb35ef5df522adf633b50a3ecf666e3e))
+
+
+### Features
+
+* **selcal:** support SELCAL 32 codes with digits ([2388571](https://github.com/daveroverts/bmac/commit/238857191c17c8793ee0c76e583676553849e3c6)), closes [#1048](https://github.com/daveroverts/bmac/issues/1048)
+
+## [5.3.1](https://github.com/daveroverts/bmac/compare/v5.3.0...v5.3.1) (2026-10-07)
+
+
+### Bug Fixes
+
+* **api:** enable throttle:api middleware on api route group ([6ae2959](https://github.com/daveroverts/bmac/commit/6ae29591a195b3a3a9244e6f57210ccca918605f))
+* **events:** avoid serializing full request into EventBulkEmail job ([d56f1ba](https://github.com/daveroverts/bmac/commit/d56f1ba8c54d165632e646d2c646acf29bbff9f5))
+* **events:** prevent offline events from leaking through web and API ([ec51fe8](https://github.com/daveroverts/bmac/commit/ec51fe81111908385c6edb261e8b66f2e6151ec0))
+* **security:** stop storing OAuth access/refresh tokens on users ([6729c5f](https://github.com/daveroverts/bmac/commit/6729c5f68c911f43b2ad2eabf98568fa37e0afc2))
+
+
+### Performance Improvements
+
+* **api:** count bookings via withCount instead of loading all rows ([640edb4](https://github.com/daveroverts/bmac/commit/640edb404f861fe3149adcc92a80ee65794ac289))
+* **assets:** import only used Font Awesome icons ([fbdd679](https://github.com/daveroverts/bmac/commit/fbdd6793629e660b015b61363923aed70d8ae7b5))
+* **assets:** self-host Lato font, drop dead Raleway import ([fdab5f2](https://github.com/daveroverts/bmac/commit/fdab5f25b91692272f6613e7addbd06be84bfc4c))
+
+# [5.3.0](https://github.com/daveroverts/bmac/compare/v5.2.0...v5.3.0) (2026-07-12)
+
+
+### Features
+
+* add PHP 8.5 support ([f356ebc](https://github.com/daveroverts/bmac/commit/f356ebcbd7901cdd713288529ab87a584d3bbaa3))
+
+# [5.2.0](https://github.com/daveroverts/bmac/compare/v5.1.2...v5.2.0) (2026-07-05)
+
+
+### Bug Fixes
+
+* support time parsing for CSV booking imports ([1424044](https://github.com/daveroverts/bmac/commit/1424044a5b6ea20353648690d83f8974ac7b6e66)), closes [#1019](https://github.com/daveroverts/bmac/issues/1019)
+
+
+### Features
+
+* **airports:** add live search to admin overview ([6261f9d](https://github.com/daveroverts/bmac/commit/6261f9dcc71339b2ed407f06d10e0c5f0b4cd9da)), closes [#855](https://github.com/daveroverts/bmac/issues/855)
+* **bookings:** split is_editable into callsign and actype flags ([cc17af7](https://github.com/daveroverts/bmac/commit/cc17af768f9c8dcfa973640be96bd046543539b5)), closes [#836](https://github.com/daveroverts/bmac/issues/836)
+* **events:** link datetime pickers in admin form ([c8430d2](https://github.com/daveroverts/bmac/commit/c8430d27f9ac58fdabb4e3636b3344f909b63ebb))
+* **import:** add review layer for flight imports ([99dbce0](https://github.com/daveroverts/bmac/commit/99dbce0afe4acb71175414d744d2fde90ab727b8))
+* **import:** auto-add missing airports on demand ([fb5fd0d](https://github.com/daveroverts/bmac/commit/fb5fd0d9a0975d1ce0a9baaa4c976145f83c36b8)), closes [#400](https://github.com/daveroverts/bmac/issues/400)
+
+
+### Performance Improvements
+
+* **airports:** replace bulk airport selects with searchable AJAX dropdown ([77b9ed1](https://github.com/daveroverts/bmac/commit/77b9ed11127d0456b01255383fd65798673dadda))
+
+## [5.1.2](https://github.com/daveroverts/bmac/compare/v5.1.1...v5.1.2) (2026-05-16)
+
+
+### Bug Fixes
+
+* pre-fill image_url on event edit form ([b197305](https://github.com/daveroverts/bmac/commit/b197305cb3471ffb026cbb3c531cc89eacec2a61)), closes [#1003](https://github.com/daveroverts/bmac/issues/1003)
+* pre-fill remaining form inputs on edit views ([0d30944](https://github.com/daveroverts/bmac/commit/0d30944dc551744f0aaa54305db0e593d6a71f8d))
+
+## [5.1.1](https://github.com/daveroverts/bmac/compare/v5.1.0...v5.1.1) (2026-03-15)
+
+
+### Bug Fixes
+
+* **booking:** remove non-existent column cast from Booking model ([cd09450](https://github.com/daveroverts/bmac/commit/cd09450897f4a5641d6d67ed691b0b1e722c92a8))
+* correct broken validation rule syntax in Form Requests ([ad605d7](https://github.com/daveroverts/bmac/commit/ad605d7e0d4f9b4a4884a359f4b02fe3c686c6c5))
+* correct Eloquent relationship types in various models ([ad3ebda](https://github.com/daveroverts/bmac/commit/ad3ebdab3f87ca1515f1f5874541e4d5d9c491bc))
+* enable SoftDeletes on AirportLink model to match database schema ([e720d45](https://github.com/daveroverts/bmac/commit/e720d45a4caf059f1c1cfc82dfe11ccdff80daf7))
+* resolve N+1 query issues in BookingsExport and BookingController ([f707642](https://github.com/daveroverts/bmac/commit/f70764284419ef460792463cd82000f084107d70))
+* **security:** add Form Request validation for sendFinal endpoint ([df1711f](https://github.com/daveroverts/bmac/commit/df1711fad8a898ecd6dc34faec0332b8bd296c08))
+* use size rule and add unique validation to UpdateAirport request ([8c4289f](https://github.com/daveroverts/bmac/commit/8c4289fc71a6428b2dede7a6c3a32154bd42acd8))
+
+
+### Performance Improvements
+
+* fix navbar N+1 queries and add caching for reference data ([5243478](https://github.com/daveroverts/bmac/commit/52434781fc4313345c06fea59158c1462ce9d0fd))
+* use withCount() for airport index and pre-load airports in imports ([5ffd6a9](https://github.com/daveroverts/bmac/commit/5ffd6a92b830532c6e9c728424923d3380213663))
+
+# [5.1.0](https://github.com/daveroverts/bmac/compare/v5.0.0...v5.1.0) (2026-02-25)
+
+
+### Bug Fixes
+
+* always clear SELCAL on booking cancellation regardless of is_editable ([0214807](https://github.com/daveroverts/bmac/commit/02148079bf1b17f4b743151ef77a79e9a184df85))
+* **api:** add eager loading to byEvent and show booking endpoints ([f256ac8](https://github.com/daveroverts/bmac/commit/f256ac8249d0250a2edd393c2e3e5a275e94be54))
+* **api:** clamp limit on legacy events/upcoming route to 1–50 ([8a38729](https://github.com/daveroverts/bmac/commit/8a387290ef8b7ba49715b52b837111e7f5801dc3))
+* **api:** clamp upcoming events limit to 1–50 ([9e4ffb8](https://github.com/daveroverts/bmac/commit/9e4ffb82642c51647169e7e28c0595c368823153))
+* **api:** correct available_bookings_count to count only unassigned slots ([5da5344](https://github.com/daveroverts/bmac/commit/5da53442c327724025a0b92f19a05dfb5a567795))
+* **api:** eager load event relations to prevent N+1 queries ([29ffc76](https://github.com/daveroverts/bmac/commit/29ffc7651925e1cbc79ce2e9adccdc79ec532a4b))
+* **api:** use query builder instead of collection filter in byEvent API endpoint ([cd089b6](https://github.com/daveroverts/bmac/commit/cd089b654fc5cfe5af76d3ea39ab38924c0a9e05))
+* **blade:** replace loose == with strict === for enum comparisons in views ([2c7bcff](https://github.com/daveroverts/bmac/commit/2c7bcffb53d4a835df74289b0c41ea5db4b7a9ae))
+* **BookingAdminController:** use findOrFail and exists in store method ([e3f8b64](https://github.com/daveroverts/bmac/commit/e3f8b646bf49ec66bff1ece786e56d6ddc959456))
+* **BookingAutoAssignController:** fix N+1, add transaction, and simplify status filter ([d6185a3](https://github.com/daveroverts/bmac/commit/d6185a342bbc6afc72ac00a3944970f2b2345843))
+* **ci:** remove unnecessary systemctl start for MySQL ([2ba4130](https://github.com/daveroverts/bmac/commit/2ba4130f5c465a053206979012252c9a73be4743))
+* **ci:** rename deprecated BROADCAST_DRIVER to BROADCAST_CONNECTION ([af1a095](https://github.com/daveroverts/bmac/commit/af1a09542d583e9c94c6b3030cdc04df163d79f8))
+* **ci:** wire up stability matrix to composer-install ([5e80a1c](https://github.com/daveroverts/bmac/commit/5e80a1cf2f15fc9a89565abf444e8e2152821f85))
+* correct skip-count variable and typo in sendFinal flash message ([e105328](https://github.com/daveroverts/bmac/commit/e1053285140b74f5616a19ea80ef679c76596778))
+* enforce view authorization on booking show endpoint ([1ea0ea0](https://github.com/daveroverts/bmac/commit/1ea0ea03440b6de6c2b903fc766617837801a5fa))
+* **EventEmailController:** guard sendFinal testmode against empty bookings collection ([dca7cf8](https://github.com/daveroverts/bmac/commit/dca7cf867af9edf14ec09951979d5c9505a2665e))
+* fix ValidSelcal uniqueness exclusion and add regex anchors ([5ba01cf](https://github.com/daveroverts/bmac/commit/5ba01cf109f21932f1c556a8da830d9e4abaa53b))
+* guard Booking route binding against invalid UUID syntax for PostgreSQL ([325ca6a](https://github.com/daveroverts/bmac/commit/325ca6ad7a5672cac925ee2c4d0d62b583e55582))
+* **LoginController:** wrap error flash messages in __() for i18n ([8b45912](https://github.com/daveroverts/bmac/commit/8b4591287923ac33bc358580a00c117afc05d998))
+* **navbar:** show fallback label when booking callsign is empty ([229c6dc](https://github.com/daveroverts/bmac/commit/229c6dca697596db2b892f198be40fc03e25b56e))
+* pass Model class instead of Policy class to authorizeResource() ([97eced6](https://github.com/daveroverts/bmac/commit/97eced6d0d1e1437ff2ac333e2912843023a02fe))
+* remove duplicate bookings.edit route definition ([891d834](https://github.com/daveroverts/bmac/commit/891d83494e917b3b9b83b6e794fbc04cc33a8db0))
+* replace manual auth check with policy in BookingController::update ([7f2e20a](https://github.com/daveroverts/bmac/commit/7f2e20ac922f43f2c28bfca3acdb414b815259b6))
+* replace manual auth check with policy in BookingController::update ([25f5a02](https://github.com/daveroverts/bmac/commit/25f5a021d78b22ca6cdfe8c8c4e1497fcb03a0ff))
+* **routes:** apply auth middleware to all booking resource routes ([8ebdbcf](https://github.com/daveroverts/bmac/commit/8ebdbcfca1b7c58c47831872db5a3dc9b4fd032a))
+* use atomic WHERE status=UNASSIGNED update to prevent double-reservation race condition ([ed39408](https://github.com/daveroverts/bmac/commit/ed394089bcd8ac41ad5e84c6f25429bc128b2389))
+* wrap all flashMessage() titles and messages in __() for i18n consistency ([bdcb717](https://github.com/daveroverts/bmac/commit/bdcb7175ec53837df60c513bac8b3b1cd3ea354b))
+
+
+### Features
+
+* **api:** add API documentation using Scramble API ([441889a](https://github.com/daveroverts/bmac/commit/441889a9fbc3adc48e6fd4c770e820c93d977b39))
+* **api:** add versioned API v1 controllers with deprecation headers on legacy routes ([af747c9](https://github.com/daveroverts/bmac/commit/af747c9e78697eacd62ceb191948b221177e3542))
+* improve SELCAL validation with dedicated rule and reusable component ([5ce5e72](https://github.com/daveroverts/bmac/commit/5ce5e72ba336047900d88e91a5476b5005ac7e7c))
+
+
+### Performance Improvements
+
+* **ci:** reduce redundant matrix jobs and limit coverage runs ([9d5adca](https://github.com/daveroverts/bmac/commit/9d5adca36978910a8f5d439b920a6e105ae2fc71))
+
+# [5.0.0](https://github.com/daveroverts/bmac/compare/v4.1.4...v5.0.0) (2026-02-09)
+
+
+### Bug Fixes
+
+* add help text to airport/event link that name is optional ([23f4b9c](https://github.com/daveroverts/bmac/commit/23f4b9c2d43506ee26959ef672c42846f4ffc922))
+* add laravel-boost ([ebe3d81](https://github.com/daveroverts/bmac/commit/ebe3d8197dcf914850e561602f957a41d26db199))
+* change logout to a post route ([a10cdad](https://github.com/daveroverts/bmac/commit/a10cdad21359d738c4a9c4734e8550d5df9b9044))
+* fix Airport full_name attribute not listening to preference ([1e5cf50](https://github.com/daveroverts/bmac/commit/1e5cf50d24c63a4f6ce8f716ad190e499b05413f))
+* **npm:** drop support for node 16 and node 18 ([bde6667](https://github.com/daveroverts/bmac/commit/bde666776394484df0d78bff555f8b9c561a9eca))
+* regenerate lock for to support php 8.3 again, and drop 8.2 ([e45494d](https://github.com/daveroverts/bmac/commit/e45494dfacbcc15986e58574ceefc634a94d073e))
+* replace form components with own components ([f7d7c65](https://github.com/daveroverts/bmac/commit/f7d7c65e356955c12ec84145e5d9cf0dec2a1dd2)), closes [#783](https://github.com/daveroverts/bmac/issues/783)
+* replace strval with string casting ([52c86a0](https://github.com/daveroverts/bmac/commit/52c86a0339761529eb7736585ff46d2957d186cf))
+
+
+### Features
+
+* add helper text for callsign and aircraft ([2f8428b](https://github.com/daveroverts/bmac/commit/2f8428bc0ab29695de6a7966db35daecd533d758)), closes [#945](https://github.com/daveroverts/bmac/issues/945)
+* **deps:** upgrade to livewire 3 ([e0448fd](https://github.com/daveroverts/bmac/commit/e0448fd1b9dcb45a7d797140cfb8533f26d7eccc)), closes [#239](https://github.com/daveroverts/bmac/issues/239)
+* migrate to Laravel 11 application structure ([6953da8](https://github.com/daveroverts/bmac/commit/6953da8d1eb9359bf0a98ac20ca98922debfe860))
+* migrate to vite ([942c02a](https://github.com/daveroverts/bmac/commit/942c02a7f13cdd06ebf80c612b34f705c65771ac))
+* upgrade to laravel 11 ([2856af8](https://github.com/daveroverts/bmac/commit/2856af832c98684d8f766983b16cc09b7c9fcdf1))
+* upgrade to laravel 12 ([414a66a](https://github.com/daveroverts/bmac/commit/414a66a63f74c9532130d759dab8d207dd17ba19))
+
+
+### BREAKING CHANGES
+
+* **npm:** Drop support for node 16 and node 18
+* Drop support for php 8.2
+
+# [5.0.0-beta.1](https://github.com/daveroverts/bmac/compare/v4.2.0-beta.1...v5.0.0-beta.1) (2026-02-09)
+
+
+### Bug Fixes
+
+* add laravel-boost ([ebe3d81](https://github.com/daveroverts/bmac/commit/ebe3d8197dcf914850e561602f957a41d26db199))
+* **npm:** drop support for node 16 and node 18 ([bde6667](https://github.com/daveroverts/bmac/commit/bde666776394484df0d78bff555f8b9c561a9eca))
+* regenerate lock for to support php 8.3 again, and drop 8.2 ([e45494d](https://github.com/daveroverts/bmac/commit/e45494dfacbcc15986e58574ceefc634a94d073e))
+
+
+### Features
+
+* migrate to Laravel 11 application structure ([6953da8](https://github.com/daveroverts/bmac/commit/6953da8d1eb9359bf0a98ac20ca98922debfe860))
+* migrate to vite ([942c02a](https://github.com/daveroverts/bmac/commit/942c02a7f13cdd06ebf80c612b34f705c65771ac))
+* upgrade to laravel 11 ([2856af8](https://github.com/daveroverts/bmac/commit/2856af832c98684d8f766983b16cc09b7c9fcdf1))
+* upgrade to laravel 12 ([414a66a](https://github.com/daveroverts/bmac/commit/414a66a63f74c9532130d759dab8d207dd17ba19))
+
+
+### BREAKING CHANGES
+
+* **npm:** Drop support for node 16 and node 18
+* Drop support for php 8.2
+
+# [4.2.0-beta.1](https://github.com/daveroverts/bmac/compare/v4.1.5-beta.1...v4.2.0-beta.1) (2025-02-25)
+
+
+### Bug Fixes
+
+* replace strval with string casting ([52c86a0](https://github.com/daveroverts/bmac/commit/52c86a0339761529eb7736585ff46d2957d186cf))
+
+
+### Features
+
+* add helper text for callsign and aircraft ([2f8428b](https://github.com/daveroverts/bmac/commit/2f8428bc0ab29695de6a7966db35daecd533d758)), closes [#945](https://github.com/daveroverts/bmac/issues/945)
+* **deps:** upgrade to livewire 3 ([e0448fd](https://github.com/daveroverts/bmac/commit/e0448fd1b9dcb45a7d797140cfb8533f26d7eccc)), closes [#239](https://github.com/daveroverts/bmac/issues/239)
+
+## [4.1.5-beta.1](https://github.com/daveroverts/bmac/compare/v4.1.4...v4.1.5-beta.1) (2025-02-22)
+
+
+### Bug Fixes
+
+* add help text to airport/event link that name is optional ([23f4b9c](https://github.com/daveroverts/bmac/commit/23f4b9c2d43506ee26959ef672c42846f4ffc922))
+* change logout to a post route ([a10cdad](https://github.com/daveroverts/bmac/commit/a10cdad21359d738c4a9c4734e8550d5df9b9044))
+* fix Airport full_name attribute not listening to preference ([1e5cf50](https://github.com/daveroverts/bmac/commit/1e5cf50d24c63a4f6ce8f716ad190e499b05413f))
+* replace form components with own components ([f7d7c65](https://github.com/daveroverts/bmac/commit/f7d7c65e356955c12ec84145e5d9cf0dec2a1dd2)), closes [#783](https://github.com/daveroverts/bmac/issues/783)
+
 ## [4.1.4](https://github.com/daveroverts/bmac/compare/v4.1.3...v4.1.4) (2024-10-20)
 
 

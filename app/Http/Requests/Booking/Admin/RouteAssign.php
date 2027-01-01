@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Booking\Admin;
 
 use App\Http\Requests\Request;
@@ -8,13 +10,11 @@ class RouteAssign extends Request
 {
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
-    public function rules()
+    public function rules(): array
     {
         return [
-            'file' => 'required|file',
+            'file' => ['required', 'file', 'mimes:csv,xlsx', 'max:10240'],
         ];
     }
 }

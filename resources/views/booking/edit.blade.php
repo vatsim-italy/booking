@@ -3,283 +3,155 @@
 @section('content')
     <x-forms.alert />
     @include('layouts.alert')
-
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">
-                        {{ $booking->event->name }} |
-                        {{ $booking->status == \App\Enums\BookingStatus::BOOKED ? __('My Booking') : __('My Reservation') }}
-                    </h5>
+                <div class="card-header">{{ $booking->event->name }} |
+                    {{ $booking->status === \App\Enums\BookingStatus::BOOKED ? __('My Booking') : __('My Reservation') }}
                 </div>
 
                 <div class="card-body">
                     <x-form :action="route('bookings.update', $booking)" method="PATCH">
-                        @bind($booking)
+                            @if ($booking->is_callsign_editable)
+                                <x-forms.input name="callsign" :label="__('Callsign')" required maxlength="7" :value="old('callsign', $booking->callsign)"
+                                               :help="__('Be sure to use valid ICAO codes. Ex: <strong>KLM</strong>1337, not KL1337')" />
+                            @else
+                                <x-forms.form-group :label="__('Callsign')">
+                                    <strong>{{ $booking->formatted_callsign }}</strong>
+                                </x-forms.form-group>
+                            @endif
+                            @if ($booking->is_actype_editable)
+                                <x-forms.input name="acType" :label="__('Aircraft code')" required minlength="3" maxlength="4" :value="old('acType', $booking->acType)"
+                                :help="__('Be sure to use valid ICAO codes. Ex: B738, not 737')"/>
+                            @else
+                                <x-forms.form-group :label="__('Aircraft code')">
+                                    <strong>{{ $booking->formatted_actype }}</strong>
+                                </x-forms.form-group>
+                            @endif
 
-                        <!-- Flight Information -->
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                @if (!$booking->is_editable)
-                                    <x-form-group :label="__('Callsign')">
-                                        <strong class="text-primary">{{ $booking->formatted_callsign }}</strong>
-                                    </x-form-group>
-                                @else
-                                    <x-form-input name="callsign" :label="__('Callsign')" required maxlength="7" />
-                                @endif
-                            </div>
-                            <div class="col-md-6">
-                                <x-form-group :label="__('Aircraft code')">
-                                    @if($booking->acType)
-                                        <strong>{{ $booking->acType }}</strong>
-                                    @elseif($booking->aircraftTypeGroup && $booking->aircraftTypeGroup->types->count())
-                                        <select name="acType" class="form-control">
-                                            @foreach($booking->aircraftTypeGroup->types as $type)
-                                                <option value="{{ $type->type }}" {{ old('acType', $booking->acType) === $type->type ? 'selected' : '' }}>
-                                                    {{ $type->type }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    @elseif($booking->is_editable)
-                                        <input type="text" name="acType" class="form-control" placeholder="Enter aircraft type">
-                                    @endif
-                                </x-form-group>
-                            </div>
-                        </div>
-
-                        @bind($flight)
-
-                        <!-- Timing Information -->
-                        @if($booking->event->uses_times)
-                            <div class="row mb-4">
-                                @if($flight->ctot)
-                                    <div class="col-md-6">
-                                        <x-form-group :label="__('STD')">
+                                @if ($booking->event->uses_times)
+                                    @if ($flight->ctot)
+                                        <x-forms.form-group :label="__('CTOT')">
                                             <strong>{{ $flight->formatted_ctot }}</strong>
-                                        </x-form-group>
-                                    </div>
-                                @endif
-                                @if($flight->eta)
-                                    <div class="col-md-6">
-                                        <x-form-group :label="__('STA')">
+                                        </x-forms.form-group>
+                                    @endif
+
+                                    @if ($flight->eta)
+                                        <x-forms.form-group :label="__('ETA')">
                                             <strong>{{ $flight->formatted_eta }}</strong>
-                                        </x-form-group>
-                                    </div>
+                                        </x-forms.form-group>
+                                    @endif
                                 @endif
-                            </div>
-                        @endif
 
-                        <!-- Airport Information -->
-                        <div class="row mb-4">
-                            @if($flight->dep)
-                                <div class="col-md-6">
-                                    <x-form-group :label="__('ADEP')">
-                                        <strong>{{ $flight->airportDep->icao }}</strong>
-                                        <small class="text-muted d-block">
-                                            {{ $flight->airportDep->name }} ({{ $flight->airportDep->iata }})
-                                        </small>
-                                    </x-form-group>
-                                </div>
-                            @endif
-                            @if($flight->arr)
-                                <div class="col-md-6">
-                                    <x-form-group :label="__('ADES')">
-                                        <strong>{{ $flight->airportArr->icao }}</strong>
-                                        <small class="text-muted d-block">
-                                            {{ $flight->airportArr->name }} ({{ $flight->airportArr->iata }})
-                                        </small>
-                                    </x-form-group>
-                                </div>
-                            @endif
-                        </div>
+                                @if ($flight->dep)
+                                    <x-forms.form-group :label="__('ADEP')">
+                                        <strong>{{ $flight->airportDep->icao }} - {{ $flight->airportDep->name }} -
+                                            {{ $flight->airportDep->iata }}</strong>
+                                    </x-forms.form-group>
+                                @endif
 
-                        <!-- Flight Details -->
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                <x-form-group :label="__('PIC')">
+                                @if ($flight->arr)
+                                    <x-forms.form-group :label="__('ADES')">
+                                        <strong>{{ $flight->airportArr->icao }} - {{ $flight->airportArr->name }} -
+                                            {{ $flight->airportArr->iata }}</strong>
+                                    </x-forms.form-group>
+                                @endif
+
+                                <x-forms.form-group :label="__('PIC')">
                                     <strong>{{ $booking->user->pic }}</strong>
-                                </x-form-group>
-                            </div>
-                            <div class="col-md-6">
-                                <x-form-group :label="__('Route')">
+                                </x-forms.form-group>
+
+                                <x-forms.form-group :label="__('Route')">
                                     <strong>{{ $flight->route ?: '-' }}</strong>
-                                </x-form-group>
-                            </div>
-                        </div>
+                                </x-forms.form-group>
 
-
-
-                        @component('components.turnaround', [
-                                                'fullRotation' => $fullRotation,
-                                                'booking' => $booking
-                                            ])
-                        @endcomponent
-
-                        <!-- Oceanic Information -->
-                        @if($booking->event->is_oceanic_event)
-                            <div class="row mb-4">
-                                <div class="col-md-4">
-                                    <x-form-group :label="__('Track')">
+                                @if ($booking->event->is_oceanic_event)
+                                    <x-forms.form-group :label="__('Track')">
                                         <strong>{{ $flight->oceanicTrack ?: 'T.B.D.' }}</strong>
-                                    </x-form-group>
-                                </div>
-                                <div class="col-md-4">
-                                    <x-form-group :label="__('Oceanic Entry FL')">
+                                    </x-forms.form-group>
+
+                                    <x-forms.form-group :label="__('Oceanic Entry FL')">
                                         <strong>{{ $flight->formatted_oceanicfl }}</strong>
-                                    </x-form-group>
-                                </div>
-                                <div class="col-md-4">
-                                    <x-form-group :label="__('SELCAL')">
-                                        <div class="row g-2">
-                                            <div class="col">
-                                                <x-form-input name="selcal1" placeholder="AB" minlength="2" maxlength="2" class="text-uppercase" />
-                                            </div>
-                                            <div class="col">
-                                                <x-form-input name="selcal2" placeholder="CD" minlength="2" maxlength="2" class="text-uppercase" />
-                                            </div>
-                                        </div>
-                                        <small class="text-muted">Enter your SELCAL code (e.g., AB-CD)</small>
-                                    </x-form-group>
-                                </div>
-                            </div>
-                        @else
-                            @if($flight->oceanicFL)
-                                <div class="row mb-4">
-                                    <div class="col-md-6">
-                                        <x-form-group :label="__('Cruise FL')">
+                                    </x-forms.form-group>
+
+                                    @php
+                                    if (!empty($booking->selcal)) {
+                                        $part1 = substr($booking->selcal, 0, 2);
+                                        $part2 = substr($booking->selcal, 3, 2);
+                                    } else {
+                                        $part1 = '';
+                                        $part2 = '';
+                                    }
+                                    @endphp
+                                    <x-forms.selcal
+                                        :label="__('SELCAL')"
+                                        :value1="old('selcal1', $part1)"
+                                        :value2="old('selcal2', $part2)"
+                                        :help="__('Two pairs of unique characters (A-Z and 1-9, no I/N/O) in order per pair: letters first, then digits.')"
+                                    />
+                                @else
+                                    @if ($flight->oceanicFL)
+                                        <x-forms.form-group :label="__('Cruise FL')">
                                             <strong>{{ $flight->formatted_oceanicfl }}</strong>
-                                        </x-form-group>
-                                    </div>
-                                </div>
-                            @endif
-                        @endif
-
-                        <!-- Airport Links -->
-                        <div class="mb-4">
-                            @if($flight->airportDep->links->count() || $flight->airportArr->links->count())
-                                <h6 class="mb-3">Airport Resources</h6>
-                            @endif
-
-
-
-                            <div class="row">
-                                <!-- Departure Airport Links -->
-                                @if($flight->dep && $flight->airportDep->links->count())
-                                    <div class="col-md-6">
-                                        <div class="card">
-                                            <div class="card-header py-2">
-                                                <strong>Departure ({{ $flight->airportDep->icao }})</strong>
-                                            </div>
-                                            <div class="card-body py-2">
-                                                @foreach($flight->airportDep->links as $link)
-                                                    <div class="mb-2">
-                                                        <a href="{{ $link->url }}"
-                                                           rel="noreferrer noopener"
-                                                           target="_blank"
-                                                           class="text-decoration-none d-flex align-items-center">
-                                                            <i class="fas fa-external-link-alt mr-2 text-muted" style="font-size: 0.8rem;"></i>
-                                                            <span>{{ $link->name ?: $link->type->name }}</span>
-                                                        </a>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                    </div>
+                                        </x-forms.form-group>
+                                    @endif
                                 @endif
 
-                                <!-- Arrival Airport Links -->
-                                @if($flight->arr && $flight->airportArr->links->count())
-                                    <div class="col-md-6">
-                                        <div class="card">
-                                            <div class="card-header py-2">
-                                                <strong>Arrival ({{ $flight->airportArr->icao }})</strong>
-                                            </div>
-                                            <div class="card-body py-2">
-                                                @foreach($flight->airportArr->links as $link)
-                                                    <div class="mb-2">
-                                                        <a href="{{ $link->url }}"
-                                                           rel="noreferrer noopener"
-                                                           target="_blank"
-                                                           class="text-decoration-none d-flex align-items-center">
-                                                            <i class="fas fa-external-link-alt mr-2 text-muted" style="font-size: 0.8rem;"></i>
-                                                            <span>{{ $link->name ?: $link->type->name }}</span>
-                                                        </a>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                    </div>
+                                @if ($flight->notes)
+                                    <x-forms.form-group :label="__('Notes')">
+                                        <strong>{{ $flight->formatted_notes }}</strong>
+                                    </x-forms.form-group>
                                 @endif
-                            </div>
-                        </div>
 
-                        <!-- Event Links -->
-                        @if($booking->event->links->count())
-                            <div class="mb-4">
-                                <h6 class="mb-3">Event Resources</h6>
-                                <div class="card">
-                                    <div class="card-body">
-                                        @foreach($booking->event->links as $link)
-                                            <div class="mb-2">
-                                                <a href="{{ $link->url }}"
-                                                   rel="noreferrer noopener"
-                                                   target="_blank"
-                                                   class="text-decoration-none d-flex align-items-center">
-                                                    <i class="fas fa-external-link-alt mr-2 text-muted" style="font-size: 0.8rem;"></i>
-                                                    <span>{{ $link->name ?: $link->type->name }}</span>
-                                                </a>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
+                                @foreach ($flight->airportDep->links as $link)
+                                    <x-forms.form-group :label="$link->name ?: $link->type->name . ' ' . $link->airport->icao">
+                                        <strong>
+                                            <a href="{{ $link->url }}" rel="noreferrer noopener" target="_blank">Link</a>
+                                        </strong>
+                                    </x-forms.form-group>
+                                @endforeach
 
-                        <!-- Notes -->
-                        @if($flight->notes)
-                            <div class="mb-4">
-                                <x-form-group :label="__('Notes')">
-                                    <strong>{{ $flight->formatted_notes }}</strong>
-                                </x-form-group>
-                            </div>
-                        @endif
+                                @foreach ($booking->event->links as $link)
+                                    <x-forms.form-group :label="$link->name ?: $link->type->name">
+                                        <strong>
+                                            <a href="{{ $link->url }}" rel="noreferrer noopener" target="_blank">Link</a>
+                                        </strong>
+                                    </x-forms.form-group>
+                                @endforeach
 
-                        <!-- Agreement Checkboxes for Reservations -->
-                        @if($booking->status === \App\Enums\BookingStatus::RESERVED)
-                            <div class="mb-4 p-3 border rounded">
-                                <h6 class="mb-3">Confirmation Requirements</h6>
-                                <div class="form-check mb-2">
-                                    <input type="hidden" name="checkStudy" value="0">
-                                    <x-form-checkbox name="checkStudy" required :label="__('I agree to study the provided briefing material')" value="1" />
-                                </div>
-                                <div class="form-check">
-                                    <input type="hidden" name="checkCharts" value="0">
-                                    <x-form-checkbox name="checkCharts" required :label="__('I agree to have the applicable charts at hand during the event')" value="1" />
-                                </div>
-                            </div>
-                        @endif
+                                @foreach ($flight->airportArr->links as $link)
+                                    <x-forms.form-group :label="$link->name ?: $link->type->name . ' ' . $link->airport->icao">
+                                        <strong>
+                                            <a href="{{ $link->url }}" rel="noreferrer noopener" target="_blank">Link</a>
+                                        </strong>
+                                    </x-forms.form-group>
+                                @endforeach
 
-                        <!-- Action Buttons -->
-                        <div class="d-flex gap-3 mt-4 pt-3 border-top">
-                            <x-form-submit class="btn-primary px-4">
-                                <i class="fas fa-check mr-2"></i>
-                                {{ $booking->status === \App\Enums\BookingStatus::RESERVED ? 'Confirm Booking' : 'Update Booking' }}
-                            </x-form-submit>
+                                @if ($booking->status === \App\Enums\BookingStatus::RESERVED)
+                                    <x-forms.form-group>
+                                        <input type="hidden" name="checkStudy" value="0">
+                                        <x-forms.checkbox name="checkStudy" required :label="__('I agree to study the provided briefing material')" value="1" />
 
-                            @if($booking->status === \App\Enums\BookingStatus::RESERVED)
-                                <button type="button" class="btn btn-danger ml-2 px-4"
-                                        onclick="event.preventDefault(); document.getElementById('cancel-form').submit();">
-                                    <i class="fas fa-times mr-2"></i> Cancel Reservation
-                                </button>
-                            @endif
-                        </div>
+                                        <input type="hidden" name="checkCharts" value="0">
+                                        <x-forms.checkbox name="checkCharts" required :label="__('I agree to have the applicable charts at hand during the event')" value="1" />
+                                    </x-forms.form-group>
+                                @endif
 
-                        @endbind
-                        @endbind
+                                <x-forms.form-group inline>
+                                    <x-forms.button type="submit">
+                                        <i class="fas fa-check"></i>
+                                        {{ $booking->status === \App\Enums\BookingStatus::RESERVED ? 'Confirm' : 'Edit' }} Booking
+                                    </x-forms.button>
+
+                                    @if ($booking->status === \App\Enums\BookingStatus::RESERVED)
+                                        <button class="btn btn-danger"
+                                            onclick="event.preventDefault(); document.getElementById('cancel-form').submit();">
+                                            <i class=" fa fa-times"></i> Cancel Reservation
+                                        </button>
+                                    @endif
+                                </x-forms.form-group>
                     </x-form>
-
-                    <x-form :action="route('bookings.cancel', $booking)" id="cancel-form" method="PATCH" style="display: none;"></x-form>
+                        <x-form :action="route('bookings.cancellation.destroy', $booking)" id="cancel-form" method="DELETE" style="display: none;"></x-form>
                 </div>
             </div>
         </div>

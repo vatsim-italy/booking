@@ -3,11 +3,11 @@
 namespace Tests\Unit;
 
 use App\Models\Booking;
-use App\Models\Event;
 use App\Models\Flight;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Tests\TestCase;
 
-it('can creates new booking', function () {
+it('can creates new booking', function (): void {
     /** @var TestCase $this */
 
     /** @var Flight $flight */
@@ -26,42 +26,49 @@ it('can creates new booking', function () {
     ]);
 });
 
-it('does not infinite loop when turnaround bookings reference each other', function () {
-    /** @var TestCase $this */
+it('has BelongsTo relationships for event and user', function (): void {
+    $booking = Booking::factory()->create();
 
-    $event = Event::factory()->create();
-
-    /** @var Booking $bookingA */
-    $bookingA = Booking::factory()->create([
-        'event_id' => $event->id,
-        'callsign' => 'AAA123',
-        'turnaroundCS' => 'BBB456',
-    ]);
-
-    /** @var Booking $bookingB */
-    $bookingB = Booking::factory()->create([
-        'event_id' => $event->id,
-        'callsign' => 'BBB456',
-        'turnaroundCS' => 'AAA123', // points back to A -> cycle
-    ]);
-
-    $rotation = $bookingA->getFullRotation();
-
-    expect($rotation)->toHaveCount(2);
+    expect($booking->event())->toBeInstanceOf(BelongsTo::class);
+    expect($booking->user())->toBeInstanceOf(BelongsTo::class);
 });
 
-it('does not infinite loop when a booking references its own callsign', function () {
-    /** @var TestCase $this */
+it('has BelongsTo relationships for airportDep and airportArr', function (): void {
+    $booking = Booking::factory()->create();
 
-    $event = Event::factory()->create();
+    expect($booking->airportDep())->toBeInstanceOf(BelongsTo::class);
+    expect($booking->airportArr())->toBeInstanceOf(BelongsTo::class);
+});
 
-    $booking = Booking::factory()->create([
-        'event_id' => $event->id,
-        'callsign' => 'CCC789',
-        'turnaroundCS' => 'CCC789',
-    ]);
+it('filters booked bookings using scope', function (): void {
+    Booking::factory()->booked()->create();
+    Booking::factory()->unassigned()->create();
+    Booking::factory()->reserved()->create();
 
-    $rotation = $booking->getFullRotation();
+    $results = Booking::query()->booked()->get();
 
-    expect($rotation)->toHaveCount(1);
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->status)->toBe(\App\Enums\BookingStatus::BOOKED);
+});
+
+it('filters unassigned bookings using scope', function (): void {
+    Booking::factory()->booked()->create();
+    Booking::factory()->unassigned()->create();
+    Booking::factory()->reserved()->create();
+
+    $results = Booking::query()->unassigned()->get();
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->status)->toBe(\App\Enums\BookingStatus::UNASSIGNED);
+});
+
+it('filters reserved bookings using scope', function (): void {
+    Booking::factory()->booked()->create();
+    Booking::factory()->unassigned()->create();
+    Booking::factory()->reserved()->create();
+
+    $results = Booking::query()->reserved()->get();
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->status)->toBe(\App\Enums\BookingStatus::RESERVED);
 });

@@ -1,4 +1,4 @@
-<nav class="navbar navbar-expand-md navbar-dark navbar-laravel sticky-top">
+<nav class="navbar navbar-expand-md navbar-dark navbar-laravel">
     <div class="container">
 
         <a class="navbar-brand" href="{{ URL::to('/') }}"><img src="{{ asset('images/division-square.png') }}"
@@ -8,36 +8,35 @@
             {{ config('app.title') }}
         </a>
 
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent"
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
             aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <!-- Left Side Of Navbar -->
-            <ul class="navbar-nav mr-auto">
+            <ul class="navbar-nav me-auto">
 
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownEvents" role="button" data-toggle="dropdown"
-                        aria-haspopup="true" aria-expanded="false">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                        data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         {{ __('Events') }}
                     </a>
-                    <div class="dropdown-menu" aria-labelledby="navbarDropdownEvents">
+                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
                         <a class="dropdown-item" href="{{ url('/') }}">{{ __('Overview') }}</a>
 
                         @if ($navbarEvents->isNotEmpty())
                             <div class="dropdown-divider"></div>
                             @foreach ($navbarEvents as $event)
-                                <a class="dropdown-item {{ request()->fullUrlIs(route('bookings.event.index', $event)) ? 'active' : '' }}"
-                                    href="{{ route('bookings.event.index', $event) }}">{{ $event->name }}
+                                <a class="dropdown-item {{ request()->fullUrlIs(route('events.bookings.index', $event)) ? 'active' : '' }}"
+                                    href="{{ route('events.bookings.index', $event) }}">{{ $event->name }}
                                     – {{ $event->startEvent->toFormattedDateString() }}</a>
                                 @auth
-                                    @foreach ($bookings = auth()->user()->bookings->where('event_id', $event->id)
-        as $booking)
+                                    @foreach ($navbarUserBookings->get($event->id, collect()) as $booking)
                                         <a class="dropdown-item {{ request()->fullUrlIs(route('bookings.show', $booking)) ? 'active' : '' }}"
                                             href="{{ route('bookings.show', $booking) }}">
                                             <i
-                                                class="fas fa-chevron-right"></i>&nbsp;{{ $bookings->count() > 1 ? $booking->callsign : __('My booking') }}
+                                                class="fas fa-chevron-right"></i>&nbsp;{{ $booking->callsign ?: __('My booking') }}
                                         </a>
                                     @endforeach
                                 @endauth
@@ -54,19 +53,18 @@
                     <a class="nav-link" href="{{ route('faq') }}">{{ __('FAQ') }}</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link"
-                        href="mailto:{{ config('app.contact_mail') }}">{{ __('Contact Us') }}</a>
+                    <a class="nav-link" href="mailto:{{ config('app.contact_mail') }}">{{ __('Contact Us') }}</a>
                 </li>
 
                 @auth
                     @if (auth()->user()->isAdmin)
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle {{ request()->routeIs('admin*') ? 'active' : '' }}"
-                                href="#" id="navbarDropdownAdmin" role="button" data-toggle="dropdown" aria-haspopup="true"
-                                aria-expanded="false">
+                                href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown"
+                                aria-haspopup="true" aria-expanded="false">
                                 {{ __('Admin') }}
                             </a>
-                            <div class="dropdown-menu" aria-labelledby="navbarDropdownAdmin">
+                            <div class="dropdown-menu" aria-labelledby="navbarDropdown">
                                 <a class="dropdown-item {{ request()->routeIs('admin.events*') ? 'active' : '' }}"
                                     href="{{ route('admin.events.index') }}">{{ __('Events') }}</a>
                                 <a class="dropdown-item {{ request()->routeIs('admin.eventLinks*') ? 'active' : '' }}"
@@ -86,32 +84,43 @@
             </ul>
 
             <!-- Right Side Of Navbar -->
-            <ul class="navbar-nav ml-auto">
+            <ul class="navbar-nav ms-auto">
+                @if (app()->isLocal() && Route::has('login.local'))
+                    <li class="nav-item dropdown">
+                        <button class="nav-link dropdown-toggle" type="button" id="localLoginDropdown"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            {{ __('Local login') }}
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end" aria-labelledby="localLoginDropdown">
+                            <form method="POST" action="{{ route('login.local', ['role' => 'admin']) }}">
+                                @csrf
+                                <button class="dropdown-item" type="submit">{{ __('Admin') }}</button>
+                            </form>
+                            <form method="POST" action="{{ route('login.local', ['role' => 'user']) }}">
+                                @csrf
+                                <button class="dropdown-item" type="submit">{{ __('Regular user') }}</button>
+                            </form>
+                        </div>
+                    </li>
+                @endif
 
                 @guest
                     @if (request()->routeIs('events.show'))
                         <li class="nav-item"><a class="nav-link"
                                 href="{{ route('login', ['event' => $event]) }}">{{ __('Login') }}</a></li>
                     @else
-                        <li class="nav-item"><a class="nav-link"
-                                href="{{ route('login') }}">{{ __('Login') }}</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">{{ __('Login') }}</a></li>
                     @endif
                 @else
-
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownUser" role="button"
-                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                            {{ auth()->user()->fullName }}
-                            @if (auth()->user()->isAdmin)
-                                <span class="fa fa-shield-alt ml-1" title="{{ __('Administrator') }}"></span>
-                            @elseif (auth()->user()->is_preaccess)
-                                <span class="fa fa-user-check ml-1" title="{{ __('Pre-access') }}"></span>
-                            @endif
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                            data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            {{ auth()->user()->full_name }}
                         </a>
-                        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdownUser">
-                            <a class="dropdown-item {{ request()->routeIs('user.settings') ? 'active' : '' }}"
-                                href="{{ route('user.settings') }}">{{ __('My settings') }}</a>
-                            <a class="dropdown-item" href="{{ route('logout') }}">{{ __('Log out') }}</a>
+                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                            <a class="dropdown-item {{ request()->routeIs('user.settings.*') ? 'active' : '' }}"
+                                href="{{ route('user.settings.edit') }}">{{ __('My settings') }}</a>
+                            <x-logout class="dropdown-item" />
                         </div>
                     </li>
 

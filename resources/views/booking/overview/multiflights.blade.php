@@ -1,48 +1,31 @@
 <thead>
     <tr>
-        <th scope="col">Flight #1</th>
-        <th scope="col">Flight #2</th>
-        <th scope="col">Callsign</th>
-        <th scope="col">Aircraft</th>
-        <th scope="col">Book | Available until {{ $event->endBooking->format('d-m-Y H:i') }}z</th>
-        @if (auth()->check() && auth()->user()->isAdmin && $event->endEvent >= now())
-            <th colspan="3" scope="col">Admin actions</th>
-        @endif
+        <th scope="row">Flight #1</th>
+        <th scope="row">Flight #2</th>
+        <th scope="row">Callsign</th>
+        <th scope="row">Aircraft</th>
+        <th scope="row">Book | Available until {{ $event->endBooking->format('d-m-Y H:i') }}z</th>
     </tr>
 </thead>
-@foreach ($bookings as $booking)
+<tbody>
+@foreach ($this->bookings as $booking)
     {{-- Check if flight belongs to the logged in user --}}
-    <tr class="{{ auth()->check() && $booking->user_id == auth()->id() ? 'table-active' : '' }}">
+    <tr class="{{ auth()->check() && $booking->user_id === auth()->id() ? 'table-active' : '' }}"  wire:key="{{ $booking->getKey() }}">
         <td>
-            {!! $booking->airportCtot(1) !!}
+            <x-airport-ctot :booking="$booking" :order-by="1" />
         </td>
         <td>
-            {!! $booking->airportCtot(2) !!}
+            <x-airport-ctot :booking="$booking" :order-by="2" />
         </td>
-        <td class="{{ auth()->check() && auth()->user()->use_monospace_font ? 'text-monospace' : '' }}">
+        <td class="{{ auth()->check() && auth()->user()->use_monospace_font ? 'font-monospace' : '' }}">
             {{ $booking->formatted_callsign }}</td>
-        <td class="{{ auth()->check() && auth()->user()->use_monospace_font ? 'text-monospace' : '' }}">
-            @php
-                $codes = array_map('trim', explode(',', $booking->formatted_actype));
-            @endphp
-        
-            @if(count($codes) === 1)
-                {{ $codes[0] }}
-            @else
-                <select name="acType" class="form-control form-control-sm" required>
-                    @foreach($codes as $code)
-                        <option value="{{ $code }}" @selected(old('acType', $booking->acType) == $code)>
-                            {{ $code }}
-                        </option>
-                    @endforeach
-                </select>
-            @endif
-        </td>
+        <td class="{{ auth()->check() && auth()->user()->use_monospace_font ? 'font-monospace' : '' }}">
+            {{ $booking->formatted_actype }}</td>
         <td>
             {{-- Check if booking has been booked --}}
-            @if ($booking->status == \App\Enums\BookingStatus::BOOKED)
+            @if ($booking->status === \App\Enums\BookingStatus::BOOKED)
                 {{-- Check if booking has been booked by current user --}}
-                @if (auth()->check() && $booking->user_id == auth()->id())
+                @if (auth()->check() && $booking->user_id === auth()->id())
                     <a href="{{ route('bookings.show', $booking) }}" class="btn btn-info">My
                         booking</a>
                 @else
@@ -58,8 +41,7 @@
                         Reservation</a>
                 @else
                     <button class="btn btn-dark disabled">
-                        Reserved
-                        {{ auth()->check() && auth()->user()->isAdmin ? '[' . $booking->user->pic . ']' : '' }}</button>
+                        Reserved</button>
                 @endcan
             @else
                 @if (auth()->check())
@@ -70,8 +52,10 @@
                             $booking->event->multiple_bookings_allowed ||
                                 auth()->user()->bookings->where('event_id', $booking->event->id)->isEmpty())
                             {{-- Check if user already has a booking, and only 1 is allowed --}}
-                            <a href="{{ route('bookings.edit', $booking) }}" class="btn btn-success">BOOK
-                                NOW</a>
+                            <form action="{{ route('bookings.reservation.store', $booking) }}" method="post">
+                                @csrf
+                                <button type="submit" class="btn btn-success">BOOK NOW</button>
+                            </form>
                         @else
                             <i class="text-danger">You already have a booking</i>
                         @endif
@@ -84,25 +68,6 @@
                 @endif
             @endif
         </td>
-        @if (auth()->check() && auth()->user()->isAdmin && $event->endEvent >= now())
-            <td><a href="{{ route('admin.bookings.edit', $booking) }}" class="btn btn-info"><i class="fa fa-edit"></i>
-                    Edit</a>
-            </td>
-            <td>
-                <form action="{{ route('admin.bookings.destroy', $booking) }}" method="post">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-danger delete-booking"><i class="fas fa-trash"></i> Delete
-                    </button>
-                </form>
-            </td>
-            <td>
-                @if ($booking->user_id)
-                    <a href="mailto:{{ $booking->user->email }}" class="btn btn-info">
-                        <i class="fas fa-envelope"></i> Send E-mail [{{ $booking->user->email }}]
-                    </a>
-                @endif
-            </td>
-        @endif
     </tr>
 @endforeach
+</tbody>
