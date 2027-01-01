@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property \Illuminate\Support\Carbon $endEvent
  * @property \Illuminate\Support\Carbon $startBooking
  * @property \Illuminate\Support\Carbon $endBooking
+ * @property \Illuminate\Support\Carbon|null $preBooking
+ * @property string|null $mail
  * @property bool $import_only
  * @property bool $uses_times
  * @property bool $multiple_bookings_allowed
@@ -168,6 +170,21 @@ class Event extends Model
     }
 
     /**
+     * When bookings open for this user: users with pre-access can start at preBooking, if the event has one.
+     */
+    public function bookingOpensAt(?User $user): Carbon
+    {
+        return $user?->is_preaccess && $this->preBooking
+            ? $this->preBooking
+            : $this->startBooking;
+    }
+
+    public function isBookingOpenFor(?User $user): bool
+    {
+        return now()->between($this->bookingOpensAt($user), $this->endBooking);
+    }
+
+    /**
      * Multi flights slots need two legs, which only the import creates.
      */
     public function allowsManualBookings(): bool
@@ -245,6 +262,7 @@ class Event extends Model
             'endEvent' => 'datetime',
             'startBooking' => 'datetime',
             'endBooking' => 'datetime',
+            'preBooking' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

@@ -16,6 +16,8 @@ class UpdateBooking extends Request
         return [
             'is_callsign_editable' => ['required', 'boolean'],
             'is_actype_editable' => ['required', 'boolean'],
+            'is_request_slot' => ['sometimes', 'boolean'],
+            'turnaroundCS' => ['nullable', 'alpha_num', 'max:7'],
             'callsign' => ['nullable', 'alpha_num', 'max:7'],
             'acType' => ['nullable', 'alpha_num', 'between:3,4'],
             'ctot' => ['present', 'nullable', 'date_format:H:i'],
@@ -42,6 +44,8 @@ class UpdateBooking extends Request
         return [
             'is_callsign_editable' => __('Callsign editable?'),
             'is_actype_editable' => __('Aircraft code editable?'),
+            'is_request_slot' => __('Request slot?'),
+            'turnaroundCS' => __('Turnaround callsign'),
             'callsign' => __('Callsign'),
             'acType' => __('Aircraft code'),
             'ctot' => __('CTOT'),

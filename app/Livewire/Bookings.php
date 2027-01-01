@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\Booking;
 use App\Models\Event;
+use App\Models\Flight;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Livewire\Attributes\Computed;
@@ -20,6 +22,14 @@ class Bookings extends Component
 
     public ?string $filter = null;
 
+    public string $status = '';
+
+    public string $dep = '';
+
+    public string $arr = '';
+
+    public bool $customOnly = false;
+
     public int $total = 0;
 
     public int $booked = 0;
@@ -31,10 +41,17 @@ class Bookings extends Component
         unset($this->bookings);
     }
 
+    public function resetFilters(): void
+    {
+        $this->reset('filter', 'status', 'dep', 'arr', 'customOnly');
+
+        unset($this->bookings);
+    }
+
     public function mount(): void
     {
         // Only enable polling if event is 'active'
-        if (now()->between($this->event->startBooking, $this->event->endEvent)) {
+        if (now()->between($this->event->bookingOpensAt(auth()->user()), $this->event->endEvent)) {
             $this->refreshInSeconds = 15;
         }
     }
@@ -55,6 +72,42 @@ class Bookings extends Component
             'total' => $this->total,
             'booked' => $this->booked,
         ]);
+    }
+
+    /**
+     * The rows to show. The totals count every booking, so they don't change with these filters.
+     *
+     * @return \Illuminate\Support\Collection<int, Booking>
+     */
+    #[Computed]
+    public function filteredBookings(): \Illuminate\Support\Collection
+    {
+        $dep = strtoupper(trim($this->dep));
+        $arr = strtoupper(trim($this->arr));
+
+        return $this->bookings
+            ->when($this->status !== '', fn ($bookings) => $bookings->where('status', BookingStatus::tryFrom((int) $this->status)))
+            ->when($this->customOnly, fn ($bookings) => $bookings->where('is_request_slot', true))
+            ->when($dep !== '', fn ($bookings) => $bookings->filter(
+                fn (Booking $booking): bool => $booking->flights->contains(fn (Flight $flight): bool => str_starts_with((string) $flight->airportDep->icao, $dep))
+            ))
+            ->when($arr !== '', fn ($bookings) => $bookings->filter(
+                fn (Booking $booking): bool => $booking->flights->contains(fn (Flight $flight): bool => str_starts_with((string) $flight->airportArr->icao, $arr))
+            ));
+    }
+
+    /**
+     * When the flight is at the event airport: arrivals at their ETA, everything else at its CTOT.
+     */
+    private function timeAtEvent(Flight $flight): ?int
+    {
+        // Events have string airport ids, flights have integers
+        $isArrival = (int) $flight->arr === (int) $this->event->arr
+            && (int) $flight->dep !== (int) $this->event->dep;
+
+        return $isArrival
+            ? ($flight->eta ?? $flight->ctot)?->timestamp
+            : ($flight->ctot ?? $flight->eta)?->timestamp;
     }
 
     #[Computed]
@@ -84,9 +137,7 @@ class Bookings extends Component
                 case 'arrivals':
                     return $booking->flights->first()?->eta?->timestamp;
                 default:
-                    $flight = $booking->flights->first();
-                    // Default needs to order by eta, if not filled in, by ctot
-                    return $flight?->eta?->timestamp ?: $flight?->ctot?->timestamp;
+                    return $booking->flights->map(fn (Flight $flight): ?int => $this->timeAtEvent($flight))->filter()->min();
             }
         });
     }

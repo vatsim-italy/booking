@@ -54,6 +54,8 @@ class Airport extends Model
     use HasFactory;
     use LogsActivity;
 
+    public const string PLACEHOLDER_ICAO = 'ZZZZ';
+
     public const string CACHE_KEY_DROPDOWN = 'airports.dropdown.v2';
 
     /**
@@ -83,6 +85,14 @@ class Airport extends Model
             ->keyBy('id')
             ->map(fn (self $airport): string => $airport->dropdownLabel())
             ->all()));
+    }
+
+    /**
+     * ZZZZ marks an airport that the pilot of a request slot still has to pick.
+     */
+    public function isPlaceholder(): bool
+    {
+        return $this->icao === self::PLACEHOLDER_ICAO;
     }
 
     /**

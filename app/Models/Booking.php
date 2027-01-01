@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BookingStatus;
+use App\Enums\EventType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,10 +22,13 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property BookingStatus $status
  * @property bool $is_actype_editable
  * @property bool $is_callsign_editable
+ * @property bool $is_request_slot
+ * @property int|null $aircraft_type_group_id
  * @property int|null $user_id
  * @property string|null $callsign
  * @property string|null $acType
  * @property string|null $selcal
+ * @property string|null $turnaroundCS
  * @property \Illuminate\Support\Carbon|null $final_information_email_sent_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -32,6 +36,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property-read int|null $activities_count
  * @property-read \App\Models\Airport|null $airportArr
  * @property-read \App\Models\Airport|null $airportDep
+ * @property-read \App\Models\AircraftTypeGroup|null $aircraftTypeGroup
  * @property-read \App\Models\Event $event
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Flight> $flights
  * @property-read int|null $flights_count
@@ -167,6 +172,13 @@ class Booking extends Model
         );
     }
 
+    protected function turnaroundCS(): Attribute
+    {
+        return Attribute::make(
+            set: fn (mixed $value): ?string => empty($value) ? null : strtoupper((string) $value),
+        );
+    }
+
     protected function selcal(): Attribute
     {
         return Attribute::make(
@@ -197,6 +209,57 @@ class Booking extends Model
     public function flights(): HasMany
     {
         return $this->hasMany(Flight::class)->orderBy('order_by');
+    }
+
+    /** @return BelongsTo<AircraftTypeGroup, $this> */
+    public function aircraftTypeGroup(): BelongsTo
+    {
+        return $this->belongsTo(AircraftTypeGroup::class);
+    }
+
+    /**
+     * The pilot picks the aircraft: freely, or from the aircraft type group of this booking.
+     */
+    public function allowsAircraftChoice(): bool
+    {
+        return $this->is_actype_editable || $this->aircraft_type_group_id !== null;
+    }
+
+    /**
+     * A request slot, of which the pilot still fills in the callsign, aircraft and open airports.
+     */
+    public function awaitsPilotDetails(): bool
+    {
+        return $this->is_request_slot
+            && $this->status === BookingStatus::RESERVED
+            && $this->event->event_type_id !== EventType::MULTIFLIGHTS->value;
+    }
+
+    /**
+     * This booking, followed by every next flight of the same aircraft.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function fullRotation(): Collection
+    {
+        /** @var Collection<int, Booking> $rotation */
+        $rotation = collect();
+        $current = $this;
+
+        // A rotation may point back to an earlier flight
+        while ($current && $rotation->doesntContain('id', $current->id)) {
+            $rotation->push($current);
+
+            $current = $current->turnaroundCS
+                ? self::query()
+                    ->with(['flights.airportDep', 'flights.airportArr'])
+                    ->where('event_id', $current->event_id)
+                    ->where('callsign', $current->turnaroundCS)
+                    ->first()
+                : null;
+        }
+
+        return $rotation;
     }
 
     public function airportCtot(int $orderBy): string
@@ -230,6 +293,7 @@ class Booking extends Model
             'status' => BookingStatus::class,
             'is_actype_editable' => 'boolean',
             'is_callsign_editable' => 'boolean',
+            'is_request_slot' => 'boolean',
             'final_information_email_sent_at' => 'datetime',
         ];
     }

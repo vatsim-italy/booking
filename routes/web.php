@@ -100,9 +100,16 @@ Route::delete('bookings/{booking}/cancellation', [BookingCancellationController:
     ->name('bookings.cancellation.destroy');
 Route::get('events/{event}/bookings', [BookingController::class, 'index'])->name('events.bookings.index');
 
+Route::get('airports/search', [AirportAdminController::class, 'search'])
+    ->middleware('auth')
+    ->name('airports.search');
+
 Route::get('faq', FaqController::class)->name('faq');
 
 Route::get('{event}', EventController::class)->name('events.show');
+
+// Slot table links from before the move to bmac v6
+Route::redirect('{event}/bookings/{filter?}', '/events/{event}/bookings', 301);
 
 Route::middleware('auth')->prefix('user')->name('user.')->group(function (): void {
     Route::singleton('settings', UserSettingsController::class)->only(['edit', 'update']);

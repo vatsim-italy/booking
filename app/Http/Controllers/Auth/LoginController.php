@@ -6,10 +6,12 @@ use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Event;
+use App\Models\User;
 use App\Services\Auth\AuthenticationService;
 use App\Services\OAuth\VatsimProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LoginController extends Controller
 {
@@ -84,7 +86,12 @@ class LoginController extends Controller
             session()->forget('booking');
             if (! empty($booking)) {
                 if ($booking->status === BookingStatus::UNASSIGNED) {
-                    return $this->reserveAfterLogin($booking);
+                    return DB::transaction(function () use ($booking): RedirectResponse {
+                        // Two tabs of one user must not both pass the "already has a booking" check
+                        User::query()->lockForUpdate()->find(auth()->id());
+
+                        return $this->reserveAfterLogin($booking);
+                    });
                 }
 
                 if ($booking->status === BookingStatus::BOOKED) {
@@ -106,9 +113,12 @@ class LoginController extends Controller
 
     protected function reserveAfterLogin(Booking $booking): RedirectResponse
     {
+        $user = auth()->user();
+        $opensAt = $booking->event->bookingOpensAt($user);
+
         // The login link can be used before the booking window opens
-        if ($booking->event->startBooking > now()) {
-            flashMessage('danger', __('Danger'), __('Bookings will open at :time', ['time' => $booking->event->startBooking->format('d-m-Y Hi') . 'z']));
+        if ($opensAt > now()) {
+            flashMessage('danger', __('Danger'), __('Bookings will open at :time', ['time' => $opensAt->format('d-m-Y Hi') . 'z']));
 
             return to_route('events.bookings.index', $booking->event);
         }
@@ -120,10 +130,8 @@ class LoginController extends Controller
             return to_route('events.bookings.index', $booking->event);
         }
 
-        $user = auth()->user();
-
         // User may already have a reservation for this event
-        if ($user->bookings()
+        if (! $booking->event->multiple_bookings_allowed && $user->bookings()
             ->where('event_id', $booking->event_id)
             ->reserved()
             ->exists()) {

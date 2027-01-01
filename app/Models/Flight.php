@@ -128,6 +128,19 @@ class Flight extends Model
     }
 
     /**
+     * The airports that the pilot of a request slot still has to pick.
+     *
+     * @return array<int, 'dep'|'arr'>
+     */
+    public function openAirportFields(): array
+    {
+        return array_keys(array_filter(
+            ['dep' => $this->airportDep, 'arr' => $this->airportArr],
+            fn (Airport $airport): bool => ! $airport->exists || $airport->isPlaceholder(),
+        ));
+    }
+
+    /**
      * The attributes that should be cast to native types.
      *
      * @return array<string, string>

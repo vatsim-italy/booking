@@ -44,12 +44,14 @@ class EventAdminController extends Controller
             'dep',
             'arr',
             'image_url',
+            'mail',
             'description'
         ));
         $event->fill([
             'startEvent' => $request->date('startEvent'),
             'endEvent' => $request->date('endEvent'),
             'startBooking' => $request->date('startBooking'),
+            'preBooking' => $request->date('preBooking'),
             'endBooking' => $request->date('endBooking'),
         ])->save();
 
@@ -82,12 +84,14 @@ class EventAdminController extends Controller
             'dep',
             'arr',
             'image_url',
+            'mail',
             'description'
         ));
         $event->fill([
             'startEvent' => $request->date('startEvent'),
             'endEvent' => $request->date('endEvent'),
             'startBooking' => $request->date('startBooking'),
+            'preBooking' => $request->date('preBooking'),
             'endBooking' => $request->date('endBooking'),
         ])->save();
         flashMessage('success', __('Done'), __('Event has been updated!'));

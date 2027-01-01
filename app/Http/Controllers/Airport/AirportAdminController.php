@@ -28,8 +28,6 @@ class AirportAdminController extends Controller
      */
     public function search(Request $request): JsonResponse
     {
-        $this->authorize('viewAny', Airport::class);
-
         $term = (string) $request->query('q', '');
 
         $airports = Airport::query()

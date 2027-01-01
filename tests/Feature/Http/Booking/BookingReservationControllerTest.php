@@ -88,6 +88,7 @@ it('prevents reservation when user already has a reservation for the event', fun
     $event = Event::factory()->create([
         'startBooking' => now()->subDay(),
         'endBooking' => now()->addDay(),
+        'multiple_bookings_allowed' => false,
     ]);
 
     // User already has a reservation
@@ -208,7 +209,7 @@ it('prevents reservation of already reserved bookings', function (): void {
 
     $this->actingAs($user)
         ->post(route('bookings.reservation.store', $flight->booking))
-        ->assertForbidden();
+        ->assertRedirect(route('events.bookings.index', $event));
 
     $flight->booking->refresh();
     expect($flight->booking->user_id)->toBe($otherUser->id);
@@ -237,7 +238,7 @@ it('prevents reservation of already booked bookings', function (): void {
 
     $this->actingAs($user)
         ->post(route('bookings.reservation.store', $flight->booking))
-        ->assertForbidden();
+        ->assertRedirect(route('events.bookings.index', $event));
 
     $flight->booking->refresh();
     expect($flight->booking->user_id)->toBe($otherUser->id);

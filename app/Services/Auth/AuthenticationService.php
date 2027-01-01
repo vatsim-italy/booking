@@ -3,14 +3,17 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Services\PreAccessService;
 use App\Services\OAuth\VatsimProvider;
 use Illuminate\Http\Request;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 
 class AuthenticationService
 {
-    public function __construct(protected VatsimProvider $provider)
-    {
+    public function __construct(
+        protected VatsimProvider $provider,
+        protected PreAccessService $preAccess,
+    ) {
     }
 
     /**
@@ -60,6 +63,10 @@ class AuthenticationService
                 'email' => $data['email'],
             ]
         );
+
+        if (! $account->is_preaccess && $this->preAccess->cids()->contains((int) $data['cid'])) {
+            $account->forceFill(['is_preaccess' => true])->save();
+        }
 
         auth()->loginUsingId($data['cid'], true);
         activity()->log('Login');

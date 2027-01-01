@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BookingStatus;
 use App\Enums\EventType;
 use App\Livewire\Bookings;
 use App\Models\Booking;
@@ -120,4 +121,44 @@ it('hides the manage bookings link from pilots', function (): void {
     Livewire::actingAs($user)
         ->test(Bookings::class, ['event' => $event])
         ->assertDontSee(route('admin.events.bookings.index', $event));
+});
+
+it('filters the slots', function (): void {
+    $event = Event::factory()->create(['startBooking' => now()->subDay(), 'endBooking' => now()->addDay()]);
+    $plain = Booking::factory()->unassigned()->create(['event_id' => $event->id, 'callsign' => 'ITY1']);
+    $custom = Booking::factory()->reserved()->create([
+        'event_id' => $event->id,
+        'callsign' => 'ITY2',
+        'is_request_slot' => true,
+        'user_id' => User::factory(),
+    ]);
+    \App\Models\Flight::factory()->create(['booking_id' => $plain->id, 'dep' => $event->dep]);
+    \App\Models\Flight::factory()->create(['booking_id' => $custom->id, 'dep' => $event->arr]);
+
+    Livewire::test(Bookings::class, ['event' => $event])
+        ->assertSee(['ITY1', 'ITY2'])
+        ->set('customOnly', true)->assertDontSee('ITY1')->assertSee('ITY2')
+        ->assertSet('total', 2)
+        ->call('resetFilters')->assertSee(['ITY1', 'ITY2'])
+        ->set('status', (string) BookingStatus::UNASSIGNED->value)->assertSee('ITY1')->assertDontSee('ITY2')
+        ->call('resetFilters')
+        ->set('dep', strtolower($event->airportArr->icao))->assertDontSee('ITY1')->assertSee('ITY2');
+});
+
+it('sorts the slots by their time at the event airport', function (): void {
+    $event = Event::factory()->create(['startBooking' => now()->subDay(), 'endBooking' => now()->addDay()]);
+    $other = \App\Models\Airport::factory()->create();
+    $event->update(['arr' => $event->dep]);
+    $at = fn (int $hours): \Illuminate\Support\Carbon => $event->startEvent->copy()->addHours($hours);
+
+    foreach ([
+        ['LATE', $event->dep, $other->id, $at(3), $at(4)],
+        ['ARRIVAL', $other->id, $event->arr, $at(0), $at(2)],
+        ['EARLY', $event->dep, $other->id, $at(1), $at(5)],
+    ] as [$callsign, $dep, $arr, $ctot, $eta]) {
+        $booking = Booking::factory()->unassigned()->create(['event_id' => $event->id, 'callsign' => $callsign]);
+        \App\Models\Flight::factory()->create(['booking_id' => $booking->id, 'dep' => $dep, 'arr' => $arr, 'ctot' => $ctot, 'eta' => $eta]);
+    }
+
+    Livewire::test(Bookings::class, ['event' => $event])->assertSeeInOrder(['EARLY', 'ARRIVAL', 'LATE']);
 });

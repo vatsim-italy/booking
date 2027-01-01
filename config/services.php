@@ -32,4 +32,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // JSON index of the lists with CIDs that may book early. Empty turns pre-access syncing off.
+    'preaccess' => [
+        'url' => env('PREACCESS_URL', 'https://cdn.vatita.net/Eventi/bookings_preaccess/index.json'),
+    ],
+
 ];

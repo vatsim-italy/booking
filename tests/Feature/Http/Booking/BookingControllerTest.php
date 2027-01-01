@@ -375,3 +375,36 @@ it('does not set SELCAL on a non-oceanic event booking', function (): void {
     $flight->booking->refresh();
     expect($flight->booking->selcal)->toBeNull();
 });
+
+it('refuses to confirm a slot the user no longer holds', function (): void {
+    /** @var TestCase $this */
+    $event = Event::factory()->create(['startBooking' => now()->subDay(), 'endBooking' => now()->addDay()]);
+    $booking = Booking::factory()->unassigned()->create(['event_id' => $event->id]);
+    Flight::factory()->create(['booking_id' => $booking->id]);
+
+    $this->actingAs(User::factory()->create())->patch(route('bookings.update', $booking))->assertForbidden();
+    // An admin passes every policy, but doesn't hold the slot either
+    $this->actingAs(User::factory()->admin()->create())->patch(route('bookings.update', $booking))->assertForbidden();
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::UNASSIGNED);
+});
+
+it('leaves the slot with the pilot when an admin opens it', function (): void {
+    /** @var TestCase $this */
+    $pilot = User::factory()->create();
+    $event = Event::factory()->create(['startBooking' => now()->subDay(), 'endBooking' => now()->addDay()]);
+    $booking = Booking::factory()->reserved()->create(['event_id' => $event->id, 'user_id' => $pilot->id]);
+    Flight::factory()->create(['booking_id' => $booking->id]);
+
+    $this->actingAs(User::factory()->admin()->create())->get(route('bookings.edit', $booking));
+
+    expect($booking->fresh()->user_id)->toBe($pilot->id);
+});
+
+it('redirects slot table links from before bmac v6', function (string $suffix): void {
+    /** @var TestCase $this */
+    $event = Event::factory()->create();
+
+    $this->get("/{$event->slug}/bookings{$suffix}")
+        ->assertRedirect("/events/{$event->slug}/bookings");
+})->with(['', '/departures']);

@@ -17,6 +17,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string $name_last
  * @property string $email
  * @property bool $isAdmin
+ * @property bool $is_preaccess
  * @property AirportView $airport_view
  * @property bool $use_monospace_font
  * @property string|null $remember_token
@@ -47,7 +48,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @mixin \Eloquent
  */
 #[\Illuminate\Database\Eloquent\Attributes\Guarded([
-    'isAdmin'
+    'isAdmin',
+    'is_preaccess',
 ])]
 #[\Illuminate\Database\Eloquent\Attributes\Hidden([
     'remember_token',
@@ -100,6 +102,7 @@ class User extends Authenticatable
     {
         return [
             'isAdmin' => 'boolean',
+            'is_preaccess' => 'boolean',
             'use_monospace_font' => 'boolean',
             'airport_view' => AirportView::class,
         ];

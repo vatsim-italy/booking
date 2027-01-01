@@ -26,6 +26,8 @@ class UpdateBookingAction
             'is_actype_editable' => $request->is_actype_editable,
             'callsign' => $request->callsign,
             'acType' => $request->acType,
+            'is_request_slot' => $request->boolean('is_request_slot', $booking->is_request_slot),
+            'turnaroundCS' => $request->has('turnaroundCS') ? $request->turnaroundCS : $booking->turnaroundCS,
             'final_information_email_sent_at' => null,
         ]);
 
@@ -55,6 +57,8 @@ class UpdateBookingAction
             $notifiableBookingChanges = Arr::except($booking->getDirty(), [
                 'is_callsign_editable',
                 'is_actype_editable',
+                'is_request_slot',
+                'turnaroundCS',
                 'final_information_email_sent_at',
             ]);
 

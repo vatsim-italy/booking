@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Booking;
+use App\Models\Event;
 use App\Models\Flight;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Tests\TestCase;
@@ -71,4 +72,40 @@ it('filters reserved bookings using scope', function (): void {
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->status)->toBe(\App\Enums\BookingStatus::RESERVED);
+});
+
+it('does not infinite loop when turnaround bookings reference each other', function (): void {
+    $event = Event::factory()->create();
+
+    /** @var Booking $bookingA */
+    $bookingA = Booking::factory()->create([
+        'event_id' => $event->id,
+        'callsign' => 'AAA123',
+        'turnaroundCS' => 'BBB456',
+    ]);
+
+    /** @var Booking $bookingB */
+    $bookingB = Booking::factory()->create([
+        'event_id' => $event->id,
+        'callsign' => 'BBB456',
+        'turnaroundCS' => 'AAA123', // points back to A -> cycle
+    ]);
+
+    $rotation = $bookingA->fullRotation();
+
+    expect($rotation)->toHaveCount(2);
+});
+
+it('does not infinite loop when a booking references its own callsign', function (): void {
+    $event = Event::factory()->create();
+
+    $booking = Booking::factory()->create([
+        'event_id' => $event->id,
+        'callsign' => 'CCC789',
+        'turnaroundCS' => 'CCC789',
+    ]);
+
+    $rotation = $booking->fullRotation();
+
+    expect($rotation)->toHaveCount(1);
 });

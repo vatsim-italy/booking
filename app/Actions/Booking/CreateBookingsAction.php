@@ -53,6 +53,7 @@ class CreateBookingsAction
                     'event_id' => $request->id,
                     'is_callsign_editable' => $request->is_callsign_editable,
                     'is_actype_editable' => $request->is_actype_editable,
+                    'is_request_slot' => $request->boolean('is_request_slot'),
                 ])->flights()->create([
                     'dep' => $request->dep,
                     'arr' => $request->arr,
@@ -77,6 +78,8 @@ class CreateBookingsAction
             'is_actype_editable' => $request->is_actype_editable,
             'callsign' => $request->callsign,
             'acType' => $request->acType,
+            'is_request_slot' => $request->boolean('is_request_slot'),
+            'turnaroundCS' => $request->turnaroundCS,
         ]);
 
         $booking->event()->associate($request->id)->save();

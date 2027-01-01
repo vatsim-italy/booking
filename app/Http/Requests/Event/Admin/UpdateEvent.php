@@ -28,7 +28,9 @@ class UpdateEvent extends Request
             'endEvent' => ['required', 'date', 'after_or_equal:startEvent'],
             'startBooking' => ['required', 'date'],
             'endBooking' => ['required', 'date', 'after_or_equal:startBooking'],
+            'preBooking' => ['nullable', 'date', 'before_or_equal:startBooking'],
             'image_url' => ['nullable', 'url'],
+            'mail' => ['nullable', 'email'],
             'description' => ['required', 'string'],
         ];
     }
@@ -56,7 +58,9 @@ class UpdateEvent extends Request
             'endEvent' => __('End event'),
             'startBooking' => __('Start booking'),
             'endBooking' => __('End booking'),
+            'preBooking' => __('Start pre-access booking'),
             'image_url' => __('Image URL'),
+            'mail' => __('Event mail'),
             'description' => __('Description'),
         ];
     }

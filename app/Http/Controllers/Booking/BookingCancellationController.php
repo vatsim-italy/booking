@@ -24,18 +24,22 @@ class BookingCancellationController extends Controller
             return to_route('events.bookings.index', $booking->event);
         }
 
-        if ($booking->is_callsign_editable) {
+        if ($booking->is_callsign_editable || $booking->is_request_slot) {
             $booking->callsign = null;
         }
 
-        if ($booking->is_actype_editable) {
+        if ($booking->allowsAircraftChoice() || $booking->is_request_slot) {
             $booking->acType = null;
         }
 
         $booking->selcal = null;
 
         if ($booking->status === BookingStatus::BOOKED) {
-            event(new BookingCancelled($booking, auth()->user()));
+            if ($booking->user_id) {
+                // An admin can cancel too: the mail is for the pilot
+                event(new BookingCancelled($booking, $booking->user));
+            }
+
             $title = __('Booking cancelled!');
             $message = __('Booking has been cancelled!');
         } else {

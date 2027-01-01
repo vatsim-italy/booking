@@ -97,8 +97,7 @@ class BookingPolicy
     public function reserve(User $user, Booking $booking): bool
     {
         return $booking->status === BookingStatus::UNASSIGNED
-            && $booking->event->startBooking <= now()
-            && $booking->event->endBooking >= now();
+            && $booking->event->isBookingOpenFor($user);
     }
 
     /**

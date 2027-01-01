@@ -11,6 +11,7 @@ use App\Events\BookingConfirmed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\UpdateBooking;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -40,7 +41,7 @@ class BookingController extends Controller
 
         $flight = $booking->flights->first();
 
-        return view('booking.show', ['booking' => $booking, 'flight' => $flight]);
+        return view('booking.show', ['booking' => $booking, 'flight' => $flight, 'fullRotation' => $booking->fullRotation()]);
     }
 
     public function edit(Booking $booking): View|RedirectResponse
@@ -48,7 +49,7 @@ class BookingController extends Controller
         $this->authorize('edit', $booking);
 
         // Check if editable for BOOKED status
-        if ($booking->status === BookingStatus::BOOKED && !$booking->is_callsign_editable && !$booking->is_actype_editable) {
+        if ($booking->status === BookingStatus::BOOKED && !$booking->is_callsign_editable && !$booking->allowsAircraftChoice()) {
             flashMessage('info', __('Danger'), __('You cannot edit the booking!'));
 
             return to_route('events.bookings.index', $booking->event);
@@ -62,6 +63,7 @@ class BookingController extends Controller
         }
 
         $booking->load([
+            'aircraftTypeGroup.types',
             'event.links.type',
             'flights.airportDep.links.type',
             'flights.airportDep.links.airport',
@@ -71,18 +73,58 @@ class BookingController extends Controller
 
         $flight = $booking->flights->first();
 
-        return view('booking.edit', ['booking' => $booking, 'flight' => $flight]);
+        return view('booking.edit', ['booking' => $booking, 'flight' => $flight, 'fullRotation' => $booking->fullRotation()]);
     }
 
     public function update(UpdateBooking $request, Booking $booking): RedirectResponse
     {
         $this->authorize('update', $booking);
 
-        if ($booking->is_callsign_editable) {
+        $wasReserved = $booking->status === BookingStatus::RESERVED;
+
+        $booking = DB::transaction(function () use ($request, $booking): Booking {
+            // Lock the row so the reservation cleanup can't free it mid-confirm
+            $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            abort_unless($booking->user_id === $request->user()->id, 403);
+
+            $this->applyChanges($request, $booking);
+
+            return $booking;
+        });
+
+        if (! $wasReserved) {
+            flashMessage('success', __('Booking edited!'), __('Booking has been edited!'));
+
+            return to_route('events.bookings.index', $booking->event);
+        }
+
+        // Outside of the transaction: a mail failure must not undo the confirmation
+        event(new BookingConfirmed($booking));
+        $hasRealMailDriver = ! in_array(config('mail.default'), ['log', 'array']);
+        if ($hasRealMailDriver) {
+            $message = __('Your booking has been confirmed. You should shortly receive an email with your booking details. Be sure to also check your spam folder.');
+        } else {
+            $message = __('Your booking has been confirmed');
+        }
+
+        flashMessage(
+            'success',
+            __('Booking confirmed!'),
+            $message
+        );
+
+        return to_route('events.bookings.index', $booking->event);
+    }
+
+    private function applyChanges(UpdateBooking $request, Booking $booking): void
+    {
+        $fillsInRequestSlot = $booking->awaitsPilotDetails();
+
+        if ($booking->is_callsign_editable || $fillsInRequestSlot) {
             $booking->callsign = $request->callsign;
         }
 
-        if ($booking->is_actype_editable) {
+        if (($booking->allowsAircraftChoice() || $fillsInRequestSlot) && $request->has('acType')) {
             $booking->acType = $request->acType;
         }
 
@@ -90,28 +132,18 @@ class BookingController extends Controller
             $booking->selcal = $request->selcal;
         }
 
-        if ($booking->status === BookingStatus::RESERVED) {
-            $booking->status = BookingStatus::BOOKED;
-            $booking->save();
-            event(new BookingConfirmed($booking));
-            $hasRealMailDriver = ! in_array(config('mail.default'), ['log', 'array']);
-            if ($hasRealMailDriver) {
-                $message = __('Your booking has been confirmed. You should shortly receive an email with your booking details. Be sure to also check your spam folder.');
-            } else {
-                $message = __('Your booking has been confirmed');
+        $flight = $booking->flights->first();
+
+        if ($fillsInRequestSlot && $flight) {
+            // Only airports that staff left open can be picked
+            foreach ($flight->openAirportFields() as $field) {
+                $flight->$field = $request->integer($field);
             }
 
-            flashMessage(
-                'success',
-                __('Booking confirmed!'),
-                $message
-            );
-        } else {
-            $booking->save();
-            flashMessage('success', __('Booking edited!'), __('Booking has been edited!'));
+            $flight->save();
         }
 
-        return to_route('events.bookings.index', $booking->event);
+        $booking->status = BookingStatus::BOOKED;
+        $booking->save();
     }
-
 }
