@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\PreAccessService;
 use App\Services\OAuth\VatsimProvider;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 
 class AuthenticationService
@@ -13,6 +14,7 @@ class AuthenticationService
     public function __construct(
         protected VatsimProvider $provider,
         protected PreAccessService $preAccess,
+        protected AdminGroupService $adminGroup,
     ) {
     }
 
@@ -41,17 +43,28 @@ class AuthenticationService
             'email' => $this->provider->getOAuthProperty(config('oauth.mapping_mail'), $resourceOwner),
         ];
 
-        if (! $data['cid'] || ! $data['first_name'] || ! $data['last_name'] || ! $data['email']) {
+        // VATITA Auth only shares the full name
+        if (! $data['first_name'] || ! $data['last_name']) {
+            $fullName = trim((string) $this->provider->getOAuthProperty(config('oauth.mapping_full_name'), $resourceOwner));
+            $data['first_name'] = Str::before($fullName, ' ');
+            $data['last_name'] = trim(Str::after($fullName, $data['first_name']));
+        }
+
+        if (! $data['cid'] || ! $data['first_name'] || ! $data['email']) {
             return null;
         }
 
         $user = $this->upsertUser($data);
+        $this->adminGroup->syncFromLogin($user, $resourceOwner, $accessToken);
+
+        auth()->login($user, true);
+        activity()->log('Login');
 
         return ['user' => $user, 'data' => $data];
     }
 
     /**
-     * Create or update the user record and log them in.
+     * Create or update the user record.
      */
     protected function upsertUser(array $data): User
     {
@@ -67,9 +80,6 @@ class AuthenticationService
         if (! $account->is_preaccess && $this->preAccess->cids()->contains((int) $data['cid'])) {
             $account->forceFill(['is_preaccess' => true])->save();
         }
-
-        auth()->loginUsingId($data['cid'], true);
-        activity()->log('Login');
 
         return $account;
     }

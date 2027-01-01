@@ -14,8 +14,7 @@ however, this system is already ready to be used for more events.
 
 ## Features
 
-- Uses [Vatsim Connect](https://vatsimnetwork.github.io/documentation/connect) as
-  default authentication provider
+- Uses [VATITA Auth](#vatita-auth) as default authentication provider
 - A different OAuth2 provider can also be used
 - Supports the following event types:
   - One-way / Groupflight
@@ -36,19 +35,37 @@ however, this system is already ready to be used for more events.
 - Bootstrap 5
 - Bootswatch 5 Flatly theme
 
-## Vatsim Connect
+## VATITA Auth
 
-In order to use Vatsim Connect as OAuth2 provider, you need to create a
-organization (or have somebody else do that for you). <https://auth.vatsim.net/>
+Users log in through [VATITA Auth](https://auth.vatita.net), which logs them in with VATSIM.
 
-Once you have a Organization, Navigate to `OAUTH`,
-create `NEW SITE` and set the `Redirect URL` to the `APP_URL` + `/login`.
-For example: `https://example.org/login`.
+1. In VATITA Auth, go to `Admin → Clients → Create` and set the redirect URI to the
+   `APP_URL` + `/login`. For example: `https://example.org/login`.
+   Don't give the client any roles, or only users with those roles can log in.
+2. Save the `Client ID` and `Secret` in `OAUTH_CLIENT` and `OAUTH_SECRET`.
+3. Create the role `bookings` and give it to everyone who should be admin.
 
-Save the `Client ID` and `Secret` somewhere, you will need this later.
+The role decides who is admin (`OAUTH_ADMIN_GROUP`):
 
-When testing or running this project locally, Vatsim wants your to use their
-Connect Development Environment. Details can be found here: <https://github.com/vatsimnetwork/developer-info/wiki/Connect-Development-Environment>
+- Log in again after getting the role to become admin.
+- Losing the role removes admin.
+- Setting `isAdmin` in the database has no lasting effect.
+
+### Another OAuth2 provider
+
+Any OAuth2 provider with `/oauth/authorize` and `/oauth/token` can be used.
+For [Vatsim Connect](https://vatsimnetwork.github.io/documentation/connect):
+
+```dotenv
+OAUTH_BASE=https://auth.vatsim.net
+OAUTH_USERINFO_PATH=/api/user
+OAUTH_SCOPES="full_name,email"
+OAUTH_ADMIN_GROUP=
+OAUTH_MAPPING_CID=data-cid
+OAUTH_MAPPING_FIRSTNAME=data-personal-name_first
+OAUTH_MAPPING_LASTNAME=data-personal-name_last
+OAUTH_MAPPING_EMAIL=data-personal-email
+```
 
 ## Installation
 
@@ -105,7 +122,7 @@ I recommend [Laravel Herd](https://herd.laravel.com).
      - Set this to `local` when running this project locally to test things out.
    - `APP_URL`
      - Be sure to set this to the URL the project will be running. For example: ``APP_URL=https://example.org``
-     - If you forget, you will have issues with Vatsim Connect (or any OAuth 2 provider)
+     - If you forget, you will have issues with VATITA Auth (or any OAuth 2 provider)
    - `BUGSNAG_API_KEY`:
      - BMAC uses Bugsnag by default for error monitoring.
      - If you have a key, you can put this here.
@@ -136,7 +153,7 @@ I recommend [Laravel Herd](https://herd.laravel.com).
      Don't forget to set this.
      - `MAIL_FROM_NAME`: This will be used as the `From` name
    - `OAUTH_*`
-     - See [Vatsim Connect](#vatsim-connect) if you're not sure what to do
+     - See [VATITA Auth](#vatita-auth) if you're not sure what to do
      at this point.
    - `SITE_*`
      - Feel free to edit these. They are used all over the place.
@@ -174,7 +191,8 @@ I recommend [Laravel Herd](https://herd.laravel.com).
 
 5. Open the website, and login.
 
-6. Open the database, and make yourself admin by setting `isAdmin` to `1`.
+6. You are admin if you have the `bookings` role in VATITA Auth. Without `OAUTH_ADMIN_GROUP`,
+   open the database and make yourself admin by setting `isAdmin` to `1`.
 
 7. Setup Task schedule. You need to add a cronjob to run
    `php artisan schedule:run` every minute. Example can be found below:

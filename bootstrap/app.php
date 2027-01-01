@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\CheckAdminGroup;
 use App\Http\Middleware\SentryUser;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,8 +38,15 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->web(append: [
+            CheckAdminGroup::class,
             SentryUser::class,
         ]);
+
+        // It can log a user out, so it has to run before the auth middleware lets them in
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: CheckAdminGroup::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);

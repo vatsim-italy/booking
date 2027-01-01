@@ -37,8 +37,15 @@ class LoginController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        // The identity provider refused the login, for example because the account is suspended
+        if ($request->has('error')) {
+            flashMessage('error', __('Login failed'), __('Something went wrong, please try again'));
+
+            return to_route('home');
+        }
+
         if (! $request->has('code') || ! $request->has('state')) {
-            // User has clicked "login", redirect to Connect
+            // User has clicked "login", redirect to the identity provider
             if ($request->input('booking')) {
                 // Check if the booking exists, just to prevent a 404 later on
                 $booking = Booking::whereUuid($request->booking)->first();
@@ -67,7 +74,7 @@ class LoginController extends Controller
             return to_route('home');
         }
 
-        // Callback (user has just logged in Connect)
+        // Callback (user has just logged in at the identity provider)
         return $this->handleOAuthCallback($request);
     }
 
