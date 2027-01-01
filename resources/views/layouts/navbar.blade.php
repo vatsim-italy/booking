@@ -1,4 +1,4 @@
-<nav class="navbar navbar-expand-md navbar-dark navbar-laravel">
+<nav class="navbar navbar-expand-md navbar-dark navbar-laravel sticky-top">
     <div class="container">
 
         <a class="navbar-brand" href="{{ URL::to('/') }}"><img src="{{ asset('images/division-square.png') }}"
@@ -18,11 +18,11 @@
             <ul class="navbar-nav me-auto">
 
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownEvents" role="button"
                         data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         {{ __('Events') }}
                     </a>
-                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                    <div class="dropdown-menu" aria-labelledby="navbarDropdownEvents">
                         <a class="dropdown-item" href="{{ url('/') }}">{{ __('Overview') }}</a>
 
                         @if ($navbarEvents->isNotEmpty())
@@ -60,11 +60,11 @@
                     @if (auth()->user()->isAdmin)
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle {{ request()->routeIs('admin*') ? 'active' : '' }}"
-                                href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown"
+                                href="#" id="navbarDropdownAdmin" role="button" data-bs-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
                                 {{ __('Admin') }}
                             </a>
-                            <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                            <div class="dropdown-menu" aria-labelledby="navbarDropdownAdmin">
                                 <a class="dropdown-item {{ request()->routeIs('admin.events*') ? 'active' : '' }}"
                                     href="{{ route('admin.events.index') }}">{{ __('Events') }}</a>
                                 <a class="dropdown-item {{ request()->routeIs('admin.eventLinks*') ? 'active' : '' }}"
@@ -113,11 +113,16 @@
                     @endif
                 @else
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownUser" role="button"
                             data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             {{ auth()->user()->full_name }}
+                            @if (auth()->user()->isAdmin)
+                                <span title="{{ __('Administrator') }}"><i class="fa fa-shield-alt ms-1" aria-hidden="true"></i></span>
+                            @elseif (auth()->user()->is_preaccess)
+                                <span title="{{ __('Pre-access') }}"><i class="fa fa-user-check ms-1" aria-hidden="true"></i></span>
+                            @endif
                         </a>
-                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdownUser">
                             <a class="dropdown-item {{ request()->routeIs('user.settings.*') ? 'active' : '' }}"
                                 href="{{ route('user.settings.edit') }}">{{ __('My settings') }}</a>
                             <x-logout class="dropdown-item" />

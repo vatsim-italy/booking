@@ -28,8 +28,8 @@ $theme-colors: (
 
 // Restore breadcrumb background (removed by default in BS5)
 $breadcrumb-padding-y: .75rem;
-$breadcrumb-padding-x: 1rem;
-$breadcrumb-bg: $gray-200;
+$breadcrumb-padding-x: 0;
+$breadcrumb-bg: transparent;
 $breadcrumb-border-radius: .25rem;
 
 $navbar-dark-color: white;
@@ -43,6 +43,9 @@ $link-hover-color: shade-color($envColorSecondary, 25%);
 @import 'bootstrap/scss/bootstrap';
 // Bootswatch Flatly
 @import 'bootswatch/dist/flatly/bootswatch';
+
+// Our own look
+@import 'ui';
 
 // Larger row checkboxes on touch screens, so a slot can be ticked without zooming.
 @media (pointer: coarse) {
@@ -60,6 +63,26 @@ $link-hover-color: shade-color($envColorSecondary, 25%);
 .navbar-laravel {
     background-color: $envColorPrimary;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+
+    .nav-link.active {
+        color: $navbar-dark-active-color !important;
+    }
+
+    .nav-link.active:not(.dropdown-toggle) {
+        &::after {
+            content: "";
+            display: block;
+            height: 2px;
+            border-radius: 2px;
+            background-color: $envColorTertiary;
+        }
+    }
+
+    .dropdown-menu {
+        border: none;
+        box-shadow: 0 6px 18px rgba(44, 62, 80, 0.18);
+        border-radius: 0.4rem;
+    }
 }
 
 .event-title a {
@@ -75,11 +98,6 @@ $link-hover-color: shade-color($envColorSecondary, 25%);
     &.event .btn {
         margin-bottom: 10px;
     }
-}
-
-h5 {
-    color: $cyan;
-    text-decoration: underline;
 }
 
 .inline-space > :not(template) {

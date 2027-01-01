@@ -1,10 +1,10 @@
-@props(['name', 'label' => null, 'value' => null, 'placeholder' => null, 'help'])
+@props(['name', 'label' => null, 'value' => null, 'placeholder' => null, 'searchUrl' => null, 'help'])
 @php
     $selectedId = old($name, $value);
     $selectedAirport = $selectedId ? \App\Models\Airport::find($selectedId) : null;
 @endphp
 <x-forms.form-group :name="$name" :label="$label">
-    <select name="{{ $name }}" data-airport-select data-search-url="{{ route('admin.airports.search') }}"
+    <select name="{{ $name }}" data-airport-select data-search-url="{{ $searchUrl ?? route('admin.airports.search') }}"
         {{ $attributes->class(['form-select', 'is-invalid' => $errors->has($name)]) }}>
         @if ($placeholder && !$selectedAirport)
             <option value="">{{ $placeholder }}</option>

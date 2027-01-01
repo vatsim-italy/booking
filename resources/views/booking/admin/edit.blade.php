@@ -30,6 +30,14 @@
                             </x-slot:help>
                         </x-forms.form-group>
 
+                        <x-forms.form-group name="is_request_slot" :label="__('Request slot?')" inline>
+                            <x-forms.radio name="is_request_slot" value="0" :label="__('No')" inline required :should-be-checked="old('is_request_slot', $booking->is_request_slot) == 0" />
+                            <x-forms.radio name="is_request_slot" value="1" :label="__('Yes')" inline required :should-be-checked="old('is_request_slot', $booking->is_request_slot) == 1" />
+                            <x-slot:help>
+                                {{ __('Choose if you want the pilot to fill in the callsign, the aircraft code, and every airport that is set to ZZZZ.') }}
+                            </x-slot:help>
+                        </x-forms.form-group>
+
                         <div class="row">
                             <div class="col-md-6">
                                 <x-forms.input name="callsign" :label="__('Callsign')" maxlength="7" :value="$booking->callsign" />
@@ -86,6 +94,9 @@
                         </x-forms.input>
 
                         <x-forms.textarea name="notes" :label="__('Notes')" :value="$flight->notes" />
+
+                        <x-forms.input name="turnaroundCS" :label="__('Turnaround callsign')" maxlength="7" :value="$booking->turnaroundCS"
+                            :help="__('When the flight is part of a turnaround, put the callsign of the next flight here. Leave it empty for the last flight of the rotation.')" />
 
                         @if ($booking->user_id)
                             <x-forms.textarea name="message" :label="__('Message')" />

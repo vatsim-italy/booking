@@ -113,6 +113,20 @@
                             </div>
                         </div>
 
+                        <div class="row">
+                            <div class="col-md-6">
+                                <x-forms.form-group name="preBooking" :label="__('Start pre-access booking (UTC)')">
+                                    <x-flat-pickr name="preBooking" value="{{ old('preBooking', $event->preBooking) }}" />
+                                    <x-slot:help>
+                                        {{ __('Optional. Users with pre-access can book from this time') }}
+                                    </x-slot:help>
+                                </x-forms.form-group>
+                            </div>
+                            <div class="col-md-6">
+                                <x-forms.input name="mail" type="email" :label="__('Event mail')" placeholder="urberealops@vatita.net" :value="$event->mail" />
+                            </div>
+                        </div>
+
                         <x-forms.input name="image_url" :label="__('Image URL')" placeholder="https://example.org" :value="$event->image_url" />
 
                         <x-forms.textarea name="description" :label="__('Description')" :value="$event->description" tinymce />

@@ -2,9 +2,9 @@
     @push('scripts')
         <script type="module">
             Swal.fire({
-                title: '{{ session('title') }}',
-                text: '{{ session('text') }}',
-                icon: '{{ session('type') }}'
+                title: @js((string) session('title')),
+                text: @js((string) session('text')),
+                icon: @js(session('type') === 'danger' ? 'error' : session('type'))
             })
         </script>
     @endpush
